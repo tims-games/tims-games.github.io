@@ -322,6 +322,8 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
 
+<script src="firebase-config.js"></script>
+<script src="firebase-board.js"></script>
 <script>
 {
   const LEGACY_KEY = "tims-games-tiny-tycoon-v2", PROFILES_KEY = "tims-games-tiny-tycoon-profiles", PLAYER_KEY = "tims-games-tiny-tycoon-p-";
@@ -1127,7 +1129,7 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:
           if (doc.id === me && !(snap.metadata && snap.metadata.fromCache)) { myRemote = v; gotFresh = true; }
           for (const pid of Object.keys(ps)) {
             const x = ps[pid];
-            if (x && typeof x.name === "string" && isFinite(x.worth)) list.push({ uid: doc.id, pid, name: x.name.slice(0, 16), worth: +x.worth });
+            if (x && typeof x.name === "string" && !nameProblem(x.name) && isFinite(x.worth) && x.worth >= 0 && x.worth < 1e13) list.push({ uid: doc.id, pid, name: x.name.slice(0, 16), worth: +x.worth });
           }
         }
         if (!(snap.metadata && snap.metadata.fromCache)) gotFresh = true;
@@ -1188,7 +1190,7 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:
       loading: "Loading the online leaderboard...",
       waiting: "Connecting to the online leaderboard...",
       error: "The online leaderboard couldn't load right now, so this shows the players on this computer.",
-      off: "This board shows the players on this computer. The shared class leaderboard is on the claude.ai version of Tim's Games."
+      off: "This board shows the players on this computer for now."
     }[online]);
   }
 
