@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wobble Hoops</title>
+<title>Wobble Hoops | Video Games and Kids</title>
 <meta name="claude:search" content="Wobble Hoops is a two-player basketball game for one computer. Each player controls a team of two wobbly players with a single jump key; the players sway left and right and leap the way they lean. Hold the jump key to charge a shot and release it in the green zone of the timing meter to score. Every round a random mode is announced: short arms, long arms, a heavy ball or a light ball. Missed shots get teased by the crowd. First to 11 points wins. A one-button physics basketball game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,7 +56,7 @@ kbd{font:600 13px "Rubik",sans-serif;border:1px solid var(--line);border-bottom-
 </head>
 <body>
 <header class="top"><div class="in">
-  <a class="logo" href="../index.html">Tim's Games</a>
+  <a class="logo" href="../index.html">Video Games and Kids</a>
   <a class="back" href="../games.html">&larr; All games</a>
 </div></header>
 
@@ -532,7 +532,7 @@ kbd{font:600 13px "Rubik",sans-serif;border:1px solid var(--line);border-bottom-
     g.fillStyle = rib; g.fillRect(0, 182, W, 18);
     g.font = "9px 'Press Start 2P', monospace"; g.textBaseline = "middle"; g.textAlign = "left";
     for (let x = 6, i = 0; x < W; x += 150, i++) {
-      g.fillStyle = [PINK, "#ffffff", BLUE, "#ffd23f"][i % 4]; g.fillText(["GO PINK!", "TIM'S GAMES", "GO BLUE!", "WOBBLE HOOPS"][i % 4], x, 192);
+      g.fillStyle = [PINK, "#ffffff", BLUE, "#ffd23f"][i % 4]; g.fillText(["GO PINK!", "HEALTH CLASS", "GO BLUE!", "WOBBLE HOOPS"][i % 4], x, 192);
     }
     g.fillStyle = "#3a4068"; g.fillRect(0, 200, W, 3);
     // lower tier: bigger, closer fans on stepped seats
@@ -551,7 +551,7 @@ kbd{font:600 13px "Rubik",sans-serif;border:1px solid var(--line);border-bottom-
     g.fillStyle = led; g.fillRect(0, FLOOR - 26, W, 26);
     g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(0, FLOOR - 26, W, 2);
     g.font = "10px 'Press Start 2P', monospace"; g.textAlign = "center";
-    [["TIM'S GAMES", "#ffffff"], ["WOBBLE HOOPS", "#ffd23f"], ["TIM'S GAMES", "#ffffff"]].forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, W * (i + 1) / 4, FLOOR - 12); });
+    [["VIDEO GAMES & KIDS", "#ffffff"], ["WOBBLE HOOPS", "#ffd23f"], ["VIDEO GAMES & KIDS", "#ffffff"]].forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, W * (i + 1) / 4, FLOOR - 12); });
     g.fillStyle = "rgba(255,255,255,.08)"; for (let x = 0; x < W; x += 3) g.fillRect(x, FLOOR - 24, 1, 22);
 
     // wood floor, seen at a low angle

@@ -41,6 +41,8 @@ p { margin: 0; }
 .top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 10px max(5vw, 16px); max-width: none; }
 .logo { display: flex; align-items: center; gap: 10px; font: 13px/1 "Press Start 2P", monospace; text-decoration: none; }
 .logo svg { width: 28px; height: 28px; }
+.logo-text { display: flex; flex-direction: column; gap: 6px; }
+.logo-text small { font: 500 13px/1 "Rubik", sans-serif; color: var(--soft); }
 .nav { display: flex; flex-wrap: wrap; gap: 4px; }
 .nav a { padding: 0 14px; border-radius: 8px; text-decoration: none; font-weight: 500; min-height: 44px; display: inline-flex; align-items: center; color: var(--soft); }
 .nav a:hover { color: var(--ink); background: var(--panel); }
