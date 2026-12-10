@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Dodge</title>
+<meta name="claude:search" content="Space Dodge is a simple arcade game for school where you steer a small pixel spaceship left and right to dodge falling meteors and catch golden stars for bonus points. It is played with the arrow keys or on-screen buttons, has three lives, a score, a best score and a restart. Clean white page with a dark game screen, similar to a classic dodge or avoider game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday: simple, clean, friendly school arcade
+   IDEA   one game cartridge slotted into the site's white shelf: a dark screen in a tidy housing
+   PICTURE the game itself, large, with a pixel ship that matches the site's card sprite
+   COLOUR white page, near-black text, one blue accent; the game brings pink (ship) and gold (stars)
+   TYPE   Rubik for everything, Press Start 2P only for the logo and the in-game score
+   LAYOUT title row, then the screen, then controls help; on phones touch buttons appear under the screen */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121420);--panel:light-dark(#f4f5f9,#1c1f2e);--line:light-dark(#e3e5ee,#2c3044);--ink:light-dark(#15172b,#f2f3f8);--soft:light-dark(#5a5e75,#a7abc2);--accent:light-dark(#2b4bf2,#6f86ff);--screen:#1a1c2e;--ship:#ff4f8b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Rubik",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.top{border-bottom:1px solid var(--line)}
+.top .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px max(5vw,16px)}
+.logo{font:13px/1 "Press Start 2P",monospace;text-decoration:none;display:flex;align-items:center;gap:10px;min-height:44px}
+.back{color:var(--soft);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px}
+.back:hover{color:var(--ink);background:var(--panel)}
+main{max-width:980px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 48px}
+.title{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:18px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.title p{margin:6px 0 0;color:var(--soft);max-width:34em}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);margin-bottom:6px}
+.housing{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(10px,1.6vw,16px)}
+.screen{position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:var(--screen)}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;background:rgba(14,15,30,.62);color:#fff}
+.overlay[hidden]{display:none}
+.overlay h2{font:clamp(16px,3vw,24px)/1.3 "Press Start 2P",monospace;margin:0 0 14px}
+.overlay p{margin:0 0 18px;color:#cfd2e6;max-width:26em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:10px;font:600 16px "Rubik",sans-serif;border:0;cursor:pointer;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:12px 4px 2px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;font-weight:500}
+.stats b{font-variant-numeric:tabular-nums}
+.touch{display:none;gap:12px;margin-top:12px}
+.touch button{flex:1;min-height:64px;font-size:26px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+.touch button:active{background:var(--accent);color:#fff}
+@media (pointer:coarse){.touch{display:flex}}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:28px}
+.help div{border:1px solid var(--line);border-radius:14px;padding:16px}
+.help h3{font-size:17px;margin:0 0 6px}
+.help p{margin:0;color:var(--soft);font-size:15px}
+kbd{font:600 13px "Rubik",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--bg);color:var(--ink);white-space:nowrap}
+.housing.full,.housing:fullscreen{position:fixed;inset:0;z-index:50;border:0;border-radius:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px;background:var(--panel)}
+.housing.full>*,.housing:fullscreen>*{width:min(100%,calc((100vh - 120px) * 1.5))}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="../index.html"><svg id="logoShip" width="28" height="28" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"></svg>Tim's Games</a>
+  <a class="back" href="../games.html">&larr; All games</a>
+</div></header>
+
+<main>
+  <div class="title">
+    <div>
+      <span class="tag">Action</span>
+      <h1>Space Dodge</h1>
+      <p>Steer your ship through a falling meteor shower. Grab gold stars for bonus points. How long can you last?</p>
+    </div>
+  </div>
+
+  <section class="housing" aria-label="Game">
+    <div class="screen">
+      <canvas id="game" aria-label="Space Dodge game screen" role="img"></canvas>
+      <div class="overlay" id="overlay">
+        <div>
+          <h2 id="ovTitle">Space Dodge</h2>
+          <p id="ovText">Use the arrow keys to move. Dodge the meteors and catch the stars.</p>
+          <button class="btn" id="startBtn" type="button">Start game</button>
+        </div>
+      </div>
+    </div>
+    <div class="bar">
+      <div class="stats" aria-live="polite">
+        <span>Score <b id="score">0</b></span>
+        <span>Best <b id="best">0</b></span>
+        <span>Lives <b id="lives">3</b></span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost" id="fullBtn" type="button">Fullscreen</button>
+        <button class="btn ghost" id="pauseBtn" type="button">Pause</button>
+        <button class="btn ghost" id="restartBtn" type="button">Restart</button>
+      </div>
+    </div>
+    <div class="touch" aria-label="Touch controls">
+      <button id="leftBtn" type="button" aria-label="Move left">&larr;</button>
+      <button id="rightBtn" type="button" aria-label="Move right">&rarr;</button>
+    </div>
+  </section>
+
+  <section class="help" aria-label="How to play">
+    <div><h3>Move</h3><p><kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd> to steer. On a tablet, use the big buttons.</p></div>
+    <div><h3>Score</h3><p>You get 1 point every tenth of a second you survive, and 50 for each gold star.</p></div>
+    <div><h3>Lives</h3><p>You have 3 lives. After a hit your ship blinks and is safe for a moment.</p></div>
+    <div><h3>Keys</h3><p><kbd>Space</kbd> starts or restarts, <kbd>P</kbd> pauses. Meteors speed up as you go.</p></div>
+  </section>
+</main>
+
+<script>
+{
+  const SHIP = ["....##....","....##....","...####...","...#ww#...","..######..",".########.","##########","##.####.##","#..o..o..#","...o..o..."];
+  const ROCK = ["..####....",".######...","####o###..","#########.","##o#######","##########",".####o###.",".########.","..######..","...####..."];
+  const STAR = ["....##....","....##....","...####...","##########",".########.","..######..","..######..",".###..###.",".##....##.","#........#"];
+
+  // Draw the site logo ship (same sprite as the homepage card)
+  const logo = document.getElementById("logoShip");
+  logo.innerHTML = SHIP.map((r, y) => [...r].map((c, x) => {
+    const f = { "#": "#ff4f8b", o: "#1a1440", w: "#ffffff" }[c];
+    return f ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${f}"/>` : "";
+  }).join("")).join("");
+
+  // Pre-render sprites to small canvases for speed
+  function sprite(rows, colors) {
+    const c = document.createElement("canvas"); c.width = 10; c.height = 10;
+    const g = c.getContext("2d");
+    rows.forEach((r, y) => [...r].forEach((ch, x) => { if (colors[ch]) { g.fillStyle = colors[ch]; g.fillRect(x, y, 1, 1); } }));
+    return c;
+  }
+  const shipImg = sprite(SHIP, { "#": "#ff4f8b", o: "#ffd23f", w: "#ffffff" });
+  const rockImgs = [sprite(ROCK, { "#": "#8b8fa8", o: "#5c6078" }), sprite(ROCK, { "#": "#a3876a", o: "#6f5a45" })];
+  const starImg = sprite(STAR, { "#": "#ffd23f", o: "#ffffff" });
+
+  const W = 720, H = 480;
+  const cv = document.getElementById("game");
+  const ctx = cv.getContext("2d");
+  function fit() {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    if (state !== "play") draw();
+  }
+
+  const $ = id => document.getElementById(id);
+  const overlay = $("overlay"), ovTitle = $("ovTitle"), ovText = $("ovText"), startBtn = $("startBtn");
+  const scoreEl = $("score"), bestEl = $("best"), livesEl = $("lives"), pauseBtn = $("pauseBtn");
+
+  let best = 0;
+  try { best = Number(localStorage.getItem("spaceDodgeBest")) || 0; } catch (e) {}
+  bestEl.textContent = best;
+
+  const bgStars = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 1.6 + .4, v: Math.random() * 30 + 15 }));
+  const keys = { left: false, right: false };
+  let state = "ready"; // ready | play | pause | over
+  let ship, rocks, stars, sparks, score, lives, time, spawnT, starT, hurtT, last;
+
+  function reset() {
+    ship = { x: W / 2, y: H - 56, w: 40, v: 0 };
+    rocks = []; stars = []; sparks = [];
+    score = 0; lives = 3; time = 0; spawnT = 0; starT = 3; hurtT = 0;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = Math.floor(score);
+    livesEl.textContent = lives;
+    bestEl.textContent = best;
+  }
+
+  function start() {
+    reset();
+    state = "play";
+    overlay.hidden = true;
+    pauseBtn.textContent = "Pause";
+    last = performance.now();
+    cv.focus?.();
+    requestAnimationFrame(loop);
+  }
+
+  function togglePause() {
+    if (state === "play") {
+      state = "pause"; pauseBtn.textContent = "Resume";
+      showOverlay("Paused", "Press P or Resume to keep going.", "Resume");
+    } else if (state === "pause") {
+      state = "play"; pauseBtn.textContent = "Pause"; overlay.hidden = true;
+      last = performance.now(); requestAnimationFrame(loop);
+    }
+  }
+
+  function showOverlay(t, msg, btn) {
+    ovTitle.textContent = t; ovText.textContent = msg; startBtn.textContent = btn; overlay.hidden = false;
+  }
+
+  function gameOver() {
+    state = "over";
+    const s = Math.floor(score);
+    let msg = `You scored ${s}.`;
+    if (s > best) { best = s; msg += " That's a new best!"; try { localStorage.setItem("spaceDodgeBest", best); } catch (e) {} }
+    else msg += ` Your best is ${best}.`;
+    updateHUD();
+    showOverlay("Game over", msg + " Press Space to play again.", "Play again");
+  }
+
+  function boom(x, y, color, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = Math.random() * 180 + 60;
+      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .6, color });
+    }
+  }
+
+  function update(dt) {
+    time += dt;
+    score += dt * 10;
+    const level = 1 + time / 25; // gets harder over time
+
+    // Ship movement with a little easing
+    const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    ship.v += (dir * 420 - ship.v) * Math.min(1, dt * 12);
+    ship.x = Math.max(ship.w / 2, Math.min(W - ship.w / 2, ship.x + ship.v * dt));
+
+    // Spawn meteors
+    spawnT -= dt;
+    if (spawnT <= 0) {
+      const size = 26 + Math.random() * 26;
+      rocks.push({ x: size / 2 + Math.random() * (W - size), y: -size, s: size, v: (110 + Math.random() * 90) * level, r: Math.random() * 6, spin: (Math.random() - .5) * 3, img: rockImgs[Math.random() < .5 ? 0 : 1] });
+      spawnT = Math.max(.16, .75 / level) * (0.6 + Math.random() * .8);
+    }
+    // Spawn stars
+    starT -= dt;
+    if (starT <= 0) {
+      stars.push({ x: 20 + Math.random() * (W - 40), y: -20, v: 120 + 30 * level, t: 0 });
+      starT = 3 + Math.random() * 3;
+    }
+
+    for (const r of rocks) { r.y += r.v * dt; r.r += r.spin * dt; }
+    for (const s of stars) { s.y += s.v * dt; s.t += dt; }
+    rocks = rocks.filter(r => r.y - r.s < H);
+    stars = stars.filter(s => s.y - 20 < H);
+
+    for (const b of bgStars) { b.y += b.v * level * dt; if (b.y > H) { b.y = 0; b.x = Math.random() * W; } }
+    for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    sparks = sparks.filter(p => p.life > 0);
+
+    // Collisions (circles, a bit forgiving)
+    if (hurtT > 0) hurtT -= dt;
+    const sx = ship.x, sy = ship.y;
+    for (let i = stars.length - 1; i >= 0; i--) {
+      const s = stars[i];
+      if (Math.hypot(s.x - sx, s.y - sy) < 30) { score += 50; boom(s.x, s.y, "#ffd23f", 14); stars.splice(i, 1); }
+    }
+    if (hurtT <= 0) {
+      for (let i = rocks.length - 1; i >= 0; i--) {
+        const r = rocks[i];
+        if (Math.hypot(r.x - sx, r.y - sy) < r.s * .42 + 13) {
+          boom(r.x, r.y, "#ff4f8b", 22); rocks.splice(i, 1);
+          lives--; hurtT = 1.6;
+          if (lives <= 0) { updateHUD(); gameOver(); return; }
+          break;
+        }
+      }
+    }
+    updateHUD();
+  }
+
+  function draw() {
+    ctx.fillStyle = "#1a1c2e"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#ffffff";
+    for (const b of bgStars) { ctx.globalAlpha = .25 + b.s * .3; ctx.fillRect(b.x, b.y, b.s, b.s); }
+    ctx.globalAlpha = 1;
+
+    if (!ship) return;
+    for (const s of stars) {
+      const k = 1 + Math.sin(s.t * 8) * .08;
+      ctx.drawImage(starImg, s.x - 13 * k, s.y - 13 * k, 26 * k, 26 * k);
+    }
+    for (const r of rocks) {
+      ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.r);
+      ctx.drawImage(r.img, -r.s / 2, -r.s / 2, r.s, r.s); ctx.restore();
+    }
+    for (const p of sparks) { ctx.globalAlpha = Math.max(0, p.life / .6); ctx.fillStyle = p.color; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
+    ctx.globalAlpha = 1;
+
+    if (state !== "over" && !(hurtT > 0 && Math.floor(hurtT * 10) % 2 === 0)) {
+      // engine flame
+      ctx.fillStyle = Math.random() < .5 ? "#ffd23f" : "#ff9a3c";
+      ctx.fillRect(ship.x - 6, ship.y + 20, 4, 6 + Math.random() * 6);
+      ctx.fillRect(ship.x + 2, ship.y + 20, 4, 6 + Math.random() * 6);
+      ctx.drawImage(shipImg, ship.x - 20, ship.y - 20, 40, 40);
+    }
+
+    ctx.font = "14px 'Press Start 2P', monospace";
+    ctx.fillStyle = "#ffffff"; ctx.textBaseline = "top";
+    ctx.fillText(String(Math.floor(score)).padStart(5, "0"), 16, 16);
+    for (let i = 0; i < lives; i++) ctx.drawImage(shipImg, W - 34 - i * 26, 12, 20, 20);
+  }
+
+  function loop(now) {
+    if (state !== "play") return;
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    update(dt);
+    draw();
+    if (state === "play") requestAnimationFrame(loop);
+  }
+
+  // Keyboard
+  const LEFT = ["ArrowLeft", "a", "A"], RIGHT = ["ArrowRight", "d", "D"];
+  addEventListener("keydown", e => {
+    if (LEFT.includes(e.key)) { keys.left = true; e.preventDefault(); }
+    else if (RIGHT.includes(e.key)) { keys.right = true; e.preventDefault(); }
+    else if (e.key === " " || e.key === "Enter") {
+      if (e.target.tagName === "BUTTON" && e.key === "Enter") return;
+      e.preventDefault();
+      if (state === "ready" || state === "over") start(); else if (state === "pause") togglePause();
+    } else if (e.key === "p" || e.key === "P" || e.key === "Escape") togglePause();
+  });
+  addEventListener("keyup", e => {
+    if (LEFT.includes(e.key)) keys.left = false;
+    if (RIGHT.includes(e.key)) keys.right = false;
+  });
+  addEventListener("blur", () => { keys.left = keys.right = false; if (state === "play") togglePause(); });
+
+  // Buttons
+  startBtn.addEventListener("click", () => state === "pause" ? togglePause() : start());
+  $("restartBtn").addEventListener("click", e => { e.currentTarget.blur(); start(); });
+  pauseBtn.addEventListener("click", e => { e.currentTarget.blur(); if (state === "play" || state === "pause") togglePause(); });
+
+  // Touch buttons
+  function hold(btn, k) {
+    const on = e => { e.preventDefault(); keys[k] = true; }, off = () => { keys[k] = false; };
+    btn.addEventListener("pointerdown", on);
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, off));
+  }
+  hold($("leftBtn"), "left"); hold($("rightBtn"), "right");
+
+  reset();
+  const ro = new ResizeObserver(fit); ro.observe(cv);
+  fit();
+  document.fonts?.ready.then(() => { if (state !== "play") draw(); });
+}
+</script>
+<script>
+{
+  // Fullscreen button: uses the browser's real fullscreen, or fills the window if that is blocked
+  const target = document.querySelector(".housing"), btn = document.getElementById("fullBtn");
+  const isOn = () => target.classList.contains("full") || document.fullscreenElement === target;
+  const sync = () => { btn.textContent = isOn() ? "Exit fullscreen" : "Fullscreen"; dispatchEvent(new Event("resize")); };
+  btn.addEventListener("click", async () => {
+    btn.blur();
+    if (isOn()) {
+      if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) {} }
+      target.classList.remove("full"); document.body.style.overflow = ""; sync(); return;
+    }
+    try { await target.requestFullscreen(); } catch (e) { target.classList.add("full"); document.body.style.overflow = "hidden"; }
+    sync();
+  });
+  document.addEventListener("fullscreenchange", sync);
+}
+</script>
+</body>
+</html>

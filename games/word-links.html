@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Links</title>
+<meta name="claude:search" content="Word Links is a word puzzle game for school with 105 puzzles: sixteen word tiles hide four groups of four that share something, like sounds animals make or parts of a tree. Pick four tiles and submit a guess, with four mistakes allowed and up to three subtle hints per puzzle. Clean white page with colourful tiles, a category or word-grouping puzzle game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday: simple, clean, friendly school arcade
+   IDEA   a tray of letter tiles on a classroom desk, sorted into coloured rows as you solve them
+   PICTURE the 4x4 tile board itself, large, under a modest title
+   COLOUR white page, near-black text, one blue accent; solved rows use the site's game colours (mint, sky, orange, pink)
+   TYPE   Rubik for everything, Press Start 2P only in the logo
+   LAYOUT title and puzzle picker, board, controls, then the hint card; one column, stacks cleanly on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121420);--panel:light-dark(#f4f5f9,#1c1f2e);--line:light-dark(#e3e5ee,#2c3044);--ink:light-dark(#15172b,#f2f3f8);--soft:light-dark(#5a5e75,#a7abc2);--accent:light-dark(#2b4bf2,#6f86ff);--tile:light-dark(#eceef5,#252a3d);--tile-on:light-dark(#2f3350,#dfe3f5);--tile-on-ink:light-dark(#ffffff,#15172b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Rubik",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.top{border-bottom:1px solid var(--line)}
+.top .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px max(5vw,16px)}
+.logo{font:13px/1 "Press Start 2P",monospace;text-decoration:none;display:flex;align-items:center;gap:10px;min-height:44px}
+.back{color:var(--soft);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px}
+.back:hover{color:var(--ink);background:var(--panel)}
+main{max-width:720px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,14px) 48px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);margin-bottom:6px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.lead{margin:8px 0 18px;color:var(--soft)}
+.picker{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:18px}
+.picker button,.picker select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px "Rubik",sans-serif;cursor:pointer}
+.picker button:hover{background:var(--panel)}
+.picker select{padding-right:8px}
+.picker .solvedCount{color:var(--soft);font-size:15px;margin-left:auto}
+.status{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-bottom:12px;font-weight:500}
+.dots{display:inline-flex;gap:6px;vertical-align:middle;margin-left:8px}
+.dots i{width:13px;height:13px;border-radius:50%;background:var(--ink)}
+.dots i.gone{background:var(--line)}
+.board{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{aspect-ratio:7/5;border-radius:10px;border:0;background:var(--tile);color:var(--ink);font:700 clamp(12px,2.6vw,18px)/1.15 "Rubik",sans-serif;text-transform:uppercase;cursor:pointer;padding:4px;overflow-wrap:anywhere;transition:transform .12s,background .12s}
+.tile:hover{filter:brightness(.97)}
+.tile[aria-pressed=true]{background:var(--tile-on);color:var(--tile-on-ink);transform:translateY(-2px)}
+.tile.clued{box-shadow:inset 0 0 0 3px var(--accent)}
+.solved{border-radius:10px;padding:14px 12px;text-align:center;color:#15172b;min-height:calc((min(720px,100vw) - 8vw)/4*5/7)}
+.solved b{display:block;font-size:clamp(15px,2.6vw,18px);text-transform:uppercase;letter-spacing:.02em}
+.solved span{font-size:clamp(13px,2.3vw,16px);text-transform:uppercase}
+.c1{background:#3ee0a0}.c2{background:#7cc4ff}.c3{background:#ffb36b}.c4{background:#ff8fb6}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.pop{animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){.shake,.pop{animation:none}.tile{transition:none}}
+.toast{min-height:28px;text-align:center;font-weight:600;margin:12px 0 4px}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:24px;font:600 16px "Rubik",sans-serif;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn:hover:not(:disabled){background:var(--panel)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.main:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.hints{margin-top:26px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.hints h2{font-size:19px;margin:0 0 4px}
+.hints p{margin:0;color:var(--soft);font-size:15px}
+.hints ol{margin:10px 0 0;padding-left:22px}
+.hints li{margin:6px 0}
+.end{text-align:center;margin-top:14px}
+.end[hidden]{display:none}
+.end p{margin:0 0 12px;font-weight:600;font-size:19px}
+main.full,main:fullscreen{position:fixed;inset:0;z-index:50;max-width:none;overflow:auto;background:var(--bg);padding:24px max(16px,calc(50% - 400px)) 40px}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="../index.html">Tim's Games</a>
+  <a class="back" href="../games.html">&larr; All games</a>
+</div></header>
+
+<main>
+  <span class="tag">Puzzle</span>
+  <h1>Word Links</h1>
+  <p class="lead">Find four groups of four words that have something in common. Pick four tiles, then press Submit. Watch out: some words look like they fit more than one group. There are 105 puzzles to work through.</p>
+
+  <div class="picker" aria-label="Choose a puzzle">
+    <button type="button" id="prevBtn" aria-label="Previous puzzle">&larr;</button>
+    <select id="puzzleSelect" aria-label="Puzzle number"></select>
+    <button type="button" id="nextPuzzleBtn" aria-label="Next puzzle">&rarr;</button>
+    <button type="button" id="randomBtn">Random new puzzle</button>
+    <span class="solvedCount" id="solvedCount"></span>
+    <button type="button" id="fullBtn">Fullscreen</button>
+  </div>
+
+  <div class="status">
+    <span>Mistakes left <span class="dots" id="dots" aria-hidden="true"></span><span id="mistakesText" class="sr" style="position:absolute;left:-9999px"></span></span>
+    <span id="hintCount">Hints left: 3</span>
+  </div>
+
+  <div class="board" id="board" aria-label="Word tiles"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="controls" id="controls">
+    <button class="btn" id="shuffleBtn" type="button">Shuffle</button>
+    <button class="btn" id="clearBtn" type="button">Deselect all</button>
+    <button class="btn" id="hintBtn" type="button">Get a hint</button>
+    <button class="btn main" id="submitBtn" type="button" disabled>Submit</button>
+  </div>
+
+  <div class="end" id="end" hidden>
+    <p id="endText"></p>
+    <button class="btn" id="retryBtn" type="button">Play again</button>
+    <button class="btn main" id="nextBtn" type="button">Next puzzle</button>
+  </div>
+
+  <section class="hints" aria-label="Hints">
+    <h2>Hints</h2>
+    <p id="hintIntro">Stuck? You get 3 hints per puzzle. Each one nudges you toward a group without giving it away.</p>
+    <ol id="hintList"></ol>
+  </section>
+</main>
+
+<script>
+{
+  // Each puzzle: 4 groups. level 1 = easiest, 4 = trickiest.
+  // hints[0] is a gentle nudge, hints[1] is a little stronger.
+  // Each puzzle is 4 groups, easiest first: [group name, [4 words], gentle hint, stronger hint]
+  const PUZZLES = [
+    [
+      ["Sounds animals make", ["HOOT", "PURR", "ROAR", "BARK"], "Listen to the zoo, the barn and the backyard.", "An owl would be good at this group."],
+      ["Computer parts", ["MOUSE", "MONITOR", "KEYBOARD", "SPEAKER"], "Think about what is sitting on a desk in the computer lab.", "One of these is not a real animal, even if it sounds like one."],
+      ["Parts of a tree", ["TRUNK", "ROOT", "BRANCH", "LEAF"], "Go outside and look up at something tall and green.", "An elephant has one of these words too, but it belongs here."],
+      ["Things in a classroom", ["DESK", "CHALK", "RULER", "GLOBE"], "You might be closer to this group than you think.", "One of them is round and shows the whole world."]
+    ],
+    [
+      ["Breakfast foods", ["TOAST", "CEREAL", "WAFFLE", "BACON"], "What might be on the table before school?", "Only four foods fit here. One food-looking word belongs somewhere else."],
+      ["Planets", ["MERCURY", "MARS", "JUPITER", "NEPTUNE"], "Look up, way past the clouds.", "The biggest one in our solar system is in this group."],
+      ["Weather words", ["STORM", "CLOUD", "FROST", "THUNDER"], "Check the forecast.", "One of these makes a loud boom."],
+      ["Things you can crack", ["EGG", "CODE", "JOKE", "KNUCKLE"], "Think of an action word that goes with all four.", "A spy and a comedian would both use this verb."]
+    ],
+    [
+      ["Ocean animals", ["SHARK", "WHALE", "OCTOPUS", "CRAB"], "Dive in. These are all a little salty.", "One of them has eight arms."],
+      ["Shapes", ["CIRCLE", "SQUARE", "DIAMOND", "TRIANGLE"], "Grab a pencil and draw something with corners, or with none.", "Something you might ring in music class belongs in this group."],
+      ["Band instruments", ["DRUM", "FLUTE", "TRUMPET", "TUBA"], "Think about the school band, but not the strings section.", "You blow into three of them and hit the fourth."],
+      ["Things with strings", ["GUITAR", "VIOLIN", "KITE", "YOYO"], "Not everything in this group makes music.", "One of them flies on a windy day."]
+    ],
+    [
+      ["Body parts", ["ARM", "KNEE", "ELBOW", "NOSE"], "Everything you need for this group is attached to you.", "Point to your face for one of them."],
+      ["Winter things", ["SLED", "MITTEN", "SCARF", "ICICLE"], "Bundle up before you go outside.", "One of them hangs from the roof and drips."],
+      ["Fruits that are also colours", ["ORANGE", "LIME", "PEACH", "PLUM"], "Open a box of crayons, then a lunchbox.", "One of them is green and very sour."],
+      ["___ BALL", ["FOOT", "SNOW", "EYE", "BASKET"], "Try adding one short word to the end of each.", "Something you throw in winter fits here, not with the cold stuff."]
+    ],
+    [
+      ["Snakes", ["COBRA", "VIPER", "ADDER", "BOA"], "Ssssomething is ssslithering in this group.", "One of them is also a fluffy scarf."],
+      ["Keyboard keys", ["SHIFT", "ENTER", "SPACE", "ESCAPE"], "Look down at your fingers while you type.", "The longest key on the keyboard is in this group."],
+      ["Things you can save", ["MONEY", "TIME", "ENERGY", "FILE"], "Think of one verb: piggy banks, shortcuts and turning off lights.", "Before you close a document, do this to it."],
+      ["Computer words that are also animals", ["MOUSE", "BUG", "PYTHON", "WORM"], "Some critters have moved into the computer lab.", "One is a coding language, and one is a problem in your code."]
+    ],
+    [
+      ["Farm animals", ["COW", "PIG", "GOAT", "SHEEP"], "Old MacDonald had a few of these.", "One of them gives us wool."],
+      ["Pizza toppings", ["PEPPERONI", "MUSHROOM", "OLIVE", "ONION"], "Friday night, a round box arrives.", "The most popular one is red and a little spicy."],
+      ["Things an old man might say", ["DAGNABBIT", "SONNY", "RASCAL", "BALDERDASH"], "Picture someone on a porch, shaking a cane.", "\"Get off my lawn, you young ___!\""],
+      ["Innocent words that sound like swear words", ["FUDGE", "SHOOT", "DARN", "FORK"], "What do people say when they almost say something worse?", "One of them is on the dinner table."]
+    ],
+    [
+      ["Colours of the rainbow", ["RED", "YELLOW", "GREEN", "VIOLET"], "Remember ROY G BIV?", "The last one is a fancy name for purple."],
+      ["Dog breeds", ["POODLE", "BEAGLE", "BOXER", "PUG"], "Pretend you're at a dog show.", "One shares its name with a fighter."],
+      ["Things with a shell", ["TURTLE", "SNAIL", "TACO", "PEANUT"], "Some are animals and some are snacks.", "A crunchy dinner food fits here."],
+      ["Words before CAKE", ["CUP", "PAN", "CHEESE", "SHORT"], "Add a sweet word to the end.", "You might flip one of these at breakfast."]
+    ],
+    [
+      ["Kitchen tools", ["SPATULA", "WHISK", "LADLE", "TONGS"], "Help the cook.", "You flip pancakes with one."],
+      ["Sports played with a racket", ["TENNIS", "BADMINTON", "SQUASH", "PICKLEBALL"], "Grab a racket.", "One shares a name with a vegetable."],
+      ["Things that are sticky", ["GLUE", "HONEY", "TAPE", "GUM"], "Careful, you'll get stuck.", "Bees make one of them."],
+      ["Words before FISH", ["SWORD", "STAR", "CAT", "GOLD"], "Add a sea creature word to the end.", "One of them meows."]
+    ],
+    [
+      ["Vehicles", ["TRUCK", "BUS", "TRAIN", "TAXI"], "How do people get around town?", "One is yellow in big cities."],
+      ["Desserts", ["PIE", "BROWNIE", "PUDDING", "SUNDAE"], "Save room for after dinner.", "One sounds like a day of the week."],
+      ["Things in a bathroom", ["SINK", "TOWEL", "MIRROR", "TOILET"], "Wash your hands first.", "You see yourself in one."],
+      ["Words before FLY", ["BUTTER", "DRAGON", "FIRE", "HORSE"], "Add a buzzing word to the end.", "A mythical beast starts one of them."]
+    ],
+    [
+      ["Months", ["MARCH", "MAY", "JUNE", "AUGUST"], "Check the calendar.", "One of them is also how a band walks."],
+      ["Board game pieces", ["DICE", "PAWN", "TOKEN", "SPINNER"], "Game night on the table.", "A chess piece is in here."],
+      ["Things that are hot", ["LAVA", "OVEN", "SUN", "CHILI"], "Careful, don't touch.", "A volcano makes one."],
+      ["Names that are also verbs", ["BILL", "MARK", "SUE", "PAT"], "These people can also do things.", "You might do one to a dog's head."]
+    ],
+    [
+      ["Insects", ["ANT", "BEE", "BEETLE", "MOTH"], "Look under a rock or in the garden.", "One makes honey."],
+      ["Things in the night sky", ["MOON", "COMET", "METEOR", "SATELLITE"], "Look up after dark.", "A shooting star is really one of these."],
+      ["Things on a burger", ["LETTUCE", "PICKLE", "CHEESE", "KETCHUP"], "Build a cheeseburger.", "One used to be a cucumber."],
+      ["Hidden body parts", ["CHAIR", "SHINE", "EARTH", "WARM"], "Look inside each word.", "There's an ear in our planet."]
+    ],
+    [
+      ["Zoo animals", ["LION", "ZEBRA", "GIRAFFE", "HIPPO"], "Take a trip to the zoo.", "One has the longest neck."],
+      ["Hot drinks", ["COCOA", "TEA", "COFFEE", "CIDER"], "Warm up with a mug.", "One gets marshmallows on top."],
+      ["Animals that hop", ["KANGAROO", "FROG", "RABBIT", "GRASSHOPPER"], "Boing, boing.", "One is from Australia."],
+      ["Words before CORN", ["POP", "PEPPER", "CANDY", "UNI"], "Add a crunchy word to the end.", "A magical horse hides in here."]
+    ],
+    [
+      ["School subjects", ["MATH", "SCIENCE", "HISTORY", "ART"], "Look at your timetable.", "One uses paint."],
+      ["Things a superhero wears", ["CAPE", "MASK", "TIGHTS", "BELT"], "Suit up to save the day.", "One flaps behind you when you fly."],
+      ["Things that ring", ["BELL", "PHONE", "DOORBELL", "ALARM"], "Ding ding.", "One wakes you up for school."],
+      ["Things with teeth (that aren't animals)", ["COMB", "SAW", "ZIPPER", "GEAR"], "They bite, but they don't eat.", "Your jacket has one."]
+    ],
+    [
+      ["Fruits", ["APPLE", "BANANA", "GRAPE", "MANGO"], "The fruit bowl.", "One is yellow and curved."],
+      ["Garden tools", ["RAKE", "HOE", "SHOVEL", "TROWEL"], "Get the garden ready.", "You pile up leaves with one."],
+      ["Things that are frozen", ["POPSICLE", "GLACIER", "ICEBERG", "SNOWMAN"], "Brrr.", "Ships watch out for one."],
+      ["Words before CHIP", ["POTATO", "CHOCOLATE", "COMPUTER", "WOOD"], "Add a small word to the end.", "A cookie needs these."]
+    ],
+    [
+      ["Ways to say hello", ["HI", "HEY", "HOWDY", "ALOHA"], "Greet someone.", "A cowboy uses one."],
+      ["Things at a birthday party", ["CAKE", "BALLOON", "PRESENT", "CANDLE"], "Make a wish.", "You blow one out."],
+      ["Things that have wings", ["PLANE", "BIRD", "BAT", "ANGEL"], "Up, up and away.", "One is a mammal that sleeps upside down."],
+      ["Words before LIGHT", ["FLASH", "SPOT", "DAY", "TRAFFIC"], "Add a word that switches it on.", "Red, yellow, green."]
+    ],
+    [
+      ["Kinds of music", ["ROCK", "POP", "JAZZ", "RAP"], "Turn on the radio.", "One is also a stone."],
+      ["Things in a pencil case", ["ERASER", "SHARPENER", "PEN", "HIGHLIGHTER"], "Pack for school.", "One fixes mistakes."],
+      ["Kinds of cheese", ["CHEDDAR", "BRIE", "SWISS", "FETA"], "Say cheese!", "One is full of holes."],
+      ["Words that sound like letters", ["BEE", "SEA", "TEA", "EYE"], "Say them out loud.", "An insect sounds like the second letter."]
+    ],
+    [
+      ["Bodies of water", ["LAKE", "RIVER", "POND", "OCEAN"], "Splash.", "The biggest one is salty."],
+      ["Things a pirate has", ["PARROT", "PATCH", "HOOK", "TREASURE"], "Arrr!", "One covers an eye."],
+      ["Things you wear on your feet", ["SNEAKER", "SANDAL", "SLIPPER", "SKATE"], "Look down.", "One you wear around the house."],
+      ["Funny words that mean nonsense", ["POPPYCOCK", "HOGWASH", "BALONEY", "MALARKEY"], "Old-timers say these when they don't believe you.", "One is also a lunch meat."]
+    ],
+    [
+      ["Bakery items", ["BAGEL", "MUFFIN", "CROISSANT", "DONUT"], "Smell the fresh bread.", "One has a hole in the middle."],
+      ["Things with buttons", ["SHIRT", "REMOTE", "ELEVATOR", "CALCULATOR"], "Press it or fasten it.", "You change the TV channel with one."],
+      ["Car parts", ["WHEEL", "ENGINE", "BRAKE", "HORN"], "Under the hood and all around it.", "Honk!"],
+      ["Words before BOX", ["LUNCH", "MAIL", "SAND", "TOOL"], "Add a container word.", "Kids dig in one at the park."]
+    ],
+    [
+      ["Feelings", ["HAPPY", "ANGRY", "SCARED", "BORED"], "How are you today?", "You might feel one in a very long lesson."],
+      ["Ice cream flavours", ["VANILLA", "MINT", "PISTACHIO", "STRAWBERRY"], "Pick a scoop.", "One is green and nutty."],
+      ["Camping gear", ["TENT", "LANTERN", "COMPASS", "CANTEEN"], "Out in the woods overnight.", "One points north."],
+      ["Words with a silent letter", ["KNIFE", "WRITE", "LAMB", "GNOME"], "Some letters keep quiet.", "The K in one makes no sound."]
+    ],
+    [
+      ["Jobs", ["DOCTOR", "TEACHER", "CHEF", "PILOT"], "What do you want to be when you grow up?", "One flies."],
+      ["Things in a park", ["SWING", "SLIDE", "BENCH", "FOUNTAIN"], "Recess outdoors.", "You go down one."],
+      ["Spicy things", ["PEPPER", "SALSA", "WASABI", "MUSTARD"], "Get some water ready.", "A green paste served with sushi."],
+      ["Words that read the same backwards", ["RACECAR", "LEVEL", "KAYAK", "NOON"], "Try reading them backwards.", "A boat fits here."]
+    ],
+    [
+      ["Seasons", ["SPRING", "SUMMER", "AUTUMN", "WINTER"], "The year goes around.", "Leaves fall in one."],
+      ["Things that sting", ["WASP", "NETTLE", "JELLYFISH", "SCORPION"], "Ouch!", "One is a plant."],
+      ["Things in a castle", ["MOAT", "TOWER", "THRONE", "DUNGEON"], "Knights and kings.", "A ditch full of water."],
+      ["Things you can set", ["TABLE", "ALARM", "SUN", "RECORD"], "One verb fits all four.", "Do it before dinner."]
+    ],
+    [
+      ["Small pets", ["HAMSTER", "PARAKEET", "GOLDFISH", "GERBIL"], "What lives in your house?", "One swims in a bowl."],
+      ["Hats", ["BEANIE", "CAP", "HELMET", "SOMBRERO"], "Something for your head.", "A wide hat from Mexico."],
+      ["Kinds of bread", ["RYE", "PITA", "SOURDOUGH", "BAGUETTE"], "Off to the bakery.", "A long French loaf."],
+      ["Add Y to make a weather word", ["SUN", "RAIN", "WIND", "FOG"], "Add a single letter.", "Cloud would work too, but it's not here."]
+    ],
+    [
+      ["Vegetables", ["CARROT", "BROCCOLI", "PEA", "SPINACH"], "Eat your greens.", "Bunnies love one."],
+      ["Magic things", ["WAND", "POTION", "SPELL", "CAULDRON"], "Hocus pocus.", "A witch stirs one."],
+      ["Things that can be tied", ["SCORE", "SHOELACE", "BOW", "ROPE"], "Think of one verb: games and gifts.", "A game can end this way."],
+      ["Words before MAN", ["SPIDER", "FIRE", "MAIL", "CAVE"], "Add a person word.", "A web-slinging hero."]
+    ],
+    [
+      ["Playground games", ["TAG", "HOPSCOTCH", "MARBLES", "JACKS"], "Recess classics.", "You're it!"],
+      ["Things that are round", ["WHEEL", "COIN", "PIZZA", "PLATE"], "No corners here.", "You can spend one."],
+      ["Things that glow", ["FIREFLY", "LAMP", "EMBER", "NEON"], "Light in the dark.", "A bug with a lit-up tail."],
+      ["Old-fashioned words for cool", ["GROOVY", "RAD", "NIFTY", "SWELL"], "Ask your grandparents what \"cool\" used to be.", "A 60s word, man."]
+    ],
+    [
+      ["Beach things", ["SAND", "SHELL", "UMBRELLA", "SUNSCREEN"], "Summer vacation.", "It stops sunburn."],
+      ["Fairy tale creatures", ["TROLL", "OGRE", "ELF", "GIANT"], "Once upon a time.", "One lives under a bridge."],
+      ["Pasta", ["PENNE", "SPAGHETTI", "MACARONI", "RAVIOLI"], "Italian dinner.", "Goes with cheese."],
+      ["Things you can break (not by smashing)", ["RECORD", "PROMISE", "HEART", "NEWS"], "One verb, but nothing shatters.", "\"We interrupt this show to ___ the ___.\""]
+    ],
+    [
+      ["Shades of blue", ["NAVY", "TEAL", "SKY", "ROYAL"], "Ocean and sky colours.", "Also a group of ships."],
+      ["Things on a farm (not animals)", ["TRACTOR", "BARN", "SILO", "HAYSTACK"], "Down on the farm, no animals allowed.", "A tall, round tower for grain."],
+      ["Comic book sounds", ["BOING", "ZAP", "KAPOW", "WHOOSH"], "Superhero noises on the page.", "A punch."],
+      ["Things with keys", ["PIANO", "MAP", "LOCK", "CAR"], "Not only doors.", "A legend on paper."]
+    ],
+    [
+      ["Snacks", ["CHIPS", "PRETZEL", "CRACKER", "RAISINS"], "Afternoon munchies.", "Twisted and salty."],
+      ["Dances", ["TANGO", "WALTZ", "TAP", "HULA"], "Shall we dance?", "One is from Hawaii."],
+      ["Things with a trunk", ["ELEPHANT", "CAR", "TREE", "SUITCASE"], "Not just storage.", "A long grey nose."],
+      ["Words before BOARD", ["SKATE", "CHALK", "CARD", "SURF"], "Add a flat word.", "You ride waves on one."]
+    ],
+    [
+      ["Countries", ["CANADA", "BRAZIL", "JAPAN", "EGYPT"], "Spin the globe.", "Pyramids."],
+      ["Things you wear on top", ["HOODIE", "SWEATER", "JACKET", "VEST"], "It's getting chilly.", "One has a hood."],
+      ["Things with scales", ["FISH", "DRAGON", "PIANO", "MAP"], "Two meanings: skin and steps.", "Musicians practise these."],
+      ["Hidden animals", ["SCATTER", "BEARD", "CROWN", "PANTS"], "Look inside each word.", "A crow hides in a king's hat."]
+    ],
+    [
+      ["Halloween things", ["PUMPKIN", "COSTUME", "CANDY", "GHOST"], "Trick or treat!", "You carve one."],
+      ["Things in a hospital", ["NURSE", "BANDAGE", "XRAY", "STRETCHER"], "Get well soon.", "It shows your bones."],
+      ["Kinds of nuts", ["ALMOND", "CASHEW", "WALNUT", "PECAN"], "Squirrel snacks.", "A pie down south."],
+      ["Words before BEAN", ["JELLY", "KIDNEY", "COFFEE", "STRING"], "Add a small seed food.", "A body organ starts one."]
+    ],
+    [
+      ["Ways to move fast", ["RUN", "SPRINT", "DASH", "RACE"], "Hurry!", "A 100-metre one."],
+      ["Extinct animals", ["DODO", "MAMMOTH", "RAPTOR", "MASTODON"], "Gone forever.", "A clumsy bird."],
+      ["Things that are yellow", ["LEMON", "BUTTER", "CANARY", "BANANA"], "Bright like sunshine.", "A singing bird."],
+      ["Things you flip", ["PANCAKE", "COIN", "SWITCH", "BURGER"], "One quick motion.", "Heads or tails."]
+    ],
+    [
+      ["Kitchen appliances", ["FRIDGE", "TOASTER", "BLENDER", "MICROWAVE"], "Plug it in.", "It makes smoothies."],
+      ["Birds", ["EAGLE", "ROBIN", "PENGUIN", "OSTRICH"], "Feathers everywhere.", "One can't fly and lives on the ice."],
+      ["Things that melt", ["CANDLE", "CHOCOLATE", "BUTTER", "ICICLE"], "Warm it up and it changes.", "Don't leave it in a hot car."],
+      ["Silly words for a big fuss", ["KERFUFFLE", "HULLABALOO", "BROUHAHA", "RUCKUS"], "What a commotion!", "One sounds like laughing."]
+    ],
+    [
+      ["Toys", ["DOLL", "PUZZLE", "TEDDY", "ROBOT"], "The toy box.", "A cuddly bear."],
+      ["Sandwiches", ["SUB", "WRAP", "PANINI", "BLT"], "Lunchtime.", "Bacon, lettuce, tomato."],
+      ["Things that spin", ["TOP", "FAN", "CAROUSEL", "TORNADO"], "Round and round.", "A dangerous wind."],
+      ["Words before HOUSE", ["TREE", "LIGHT", "GREEN", "DOG"], "Add a home word.", "Plants grow inside one."]
+    ],
+    [
+      ["Things on your face", ["CHEEK", "CHIN", "EYEBROW", "FRECKLE"], "Look in the mirror.", "Little spots from the sun."],
+      ["Things at the circus", ["CLOWN", "ACROBAT", "JUGGLER", "TRAPEZE"], "Under the big top.", "A swinging bar up high."],
+      ["Sour things", ["VINEGAR", "GRAPEFRUIT", "CRANBERRY", "SAUERKRAUT"], "Pucker up.", "Goes in salad dressing."],
+      ["Silly old-time insults", ["NINCOMPOOP", "DIMWIT", "KNUCKLEHEAD", "NUMBSKULL"], "What a cartoon grandpa calls you.", "A head like a knuckle."]
+    ],
+    [
+      ["Things that fall from the sky", ["HAIL", "SLEET", "SNOW", "METEOR"], "Look up and cover your head.", "A shooting star."],
+      ["Things in a deck of cards", ["KING", "QUEEN", "JACK", "ACE"], "Shuffle up.", "The highest card."],
+      ["Words before PRINT", ["FOOT", "FINGER", "BLUE", "PAW"], "Add a mark word.", "A plan for a building."],
+      ["Gross body noises", ["BURP", "HICCUP", "SNORE", "SNEEZE"], "Excuse me!", "Happens while you sleep."]
+    ],
+    [
+      ["Fast food", ["FRIES", "NUGGET", "HOTDOG", "MILKSHAKE"], "The drive-through.", "Chicken bites."],
+      ["Things that have a tail", ["COMET", "KITE", "MONKEY", "TADPOLE"], "Look behind them.", "A baby frog."],
+      ["Things in a gym", ["TREADMILL", "DUMBBELL", "MAT", "LOCKER"], "Work out.", "Run without going anywhere."],
+      ["Words before PORT", ["AIR", "PASS", "SEA", "SUP"], "Add PORT.", "A travel document."]
+    ],
+    [
+      ["Forest animals", ["DEER", "BEAR", "FOX", "RACCOON"], "A walk in the woods.", "A masked bandit."],
+      ["Things with a screen", ["TV", "TABLET", "LAPTOP", "WATCH"], "Screen time.", "On your wrist."],
+      ["Ways to cook eggs", ["OMELET", "SCRAMBLED", "POACHED", "FRIED"], "The chickens helped.", "Folded with cheese."],
+      ["Hidden numbers", ["OFTEN", "WEIGHT", "BONE", "CANINE"], "Count inside the words.", "Dogs are this."]
+    ],
+    [
+      ["Kinds of trees", ["OAK", "PINE", "MAPLE", "WILLOW"], "Leaves or needles.", "Syrup comes from it."],
+      ["Things in a toolbox", ["HAMMER", "WRENCH", "SCREWDRIVER", "PLIERS"], "Fix it.", "It hits nails."],
+      ["Things that float", ["RAFT", "BUOY", "CORK", "LILYPAD"], "They don't sink.", "A bottle stopper."],
+      ["Words before NUT", ["DOUGH", "COCO", "PEA", "BUTTER"], "Add a crunchy word.", "A sweet ring snack."]
+    ],
+    [
+      ["Rooms in a house", ["KITCHEN", "BEDROOM", "GARAGE", "ATTIC"], "Take a house tour.", "The car sleeps here."],
+      ["Things a magician pulls out", ["RABBIT", "SCARF", "COIN", "DOVE"], "Ta-da!", "A white bird."],
+      ["Striped things", ["TIGER", "SKUNK", "BEE", "CANDY CANE"], "Lines all over.", "A holiday treat."],
+      ["Things with a rind", ["WATERMELON", "CHEESE", "BACON", "LEMON"], "Peel off the outside.", "A big green summer fruit."]
+    ],
+    [
+      ["Ways to cook", ["BAKE", "BOIL", "FRY", "GRILL"], "Kitchen verbs.", "In the oven."],
+      ["Boats", ["CANOE", "YACHT", "FERRY", "SUBMARINE"], "Set sail.", "It goes underwater."],
+      ["Shades of red", ["CRIMSON", "SCARLET", "MAROON", "RUBY"], "Like a fire truck.", "A gemstone."],
+      ["Words before WORM", ["BOOK", "EARTH", "SILK", "INCH"], "Add a wiggly word.", "Someone who reads a lot."]
+    ],
+    [
+      ["Words before BERRY", ["BLUE", "RASP", "STRAW", "GOOSE"], "Add a fruit word.", "A bird."],
+      ["Ancient Egypt", ["PHARAOH", "MUMMY", "PYRAMID", "SPHINX"], "Long ago, by the Nile.", "Wrapped in bandages."],
+      ["Fluffy things", ["PILLOW", "KITTEN", "MARSHMALLOW", "SHEEP"], "Soft and puffy.", "Toast one at the campfire."],
+      ["Words after RAIN", ["COAT", "BOW", "DROP", "FOREST"], "Put RAIN in front.", "A colourful arc."]
+    ],
+    [
+      ["Holiday decorations", ["WREATH", "TINSEL", "ORNAMENT", "STOCKING"], "Deck the halls.", "Hang it by the fireplace."],
+      ["Office supplies", ["STAPLER", "PAPERCLIP", "SCISSORS", "FOLDER"], "At the desk.", "It cuts paper."],
+      ["Capital cities", ["PARIS", "ROME", "TOKYO", "CAIRO"], "Big cities, each in charge.", "The Eiffel Tower."],
+      ["Things you can cast", ["SPELL", "SHADOW", "VOTE", "NET"], "One verb.", "A fishing move."]
+    ],
+    [
+      ["Picnic things", ["BASKET", "BLANKET", "LEMONADE", "SANDWICH"], "Lunch on the grass.", "A checkered cloth."],
+      ["Things that buzz", ["MOSQUITO", "FLY", "RAZOR", "KAZOO"], "Bzzz.", "A tiny toy instrument."],
+      ["Things that fly (with people inside)", ["HELICOPTER", "JET", "BLIMP", "GLIDER"], "In the air.", "A big floating balloon ship."],
+      ["Words before STORM", ["BRAIN", "SNOW", "SAND", "FIRE"], "Add a wild weather word.", "Thinking hard together."]
+    ],
+    [
+      ["3D shapes", ["CUBE", "SPHERE", "CONE", "CYLINDER"], "Solid shapes.", "A ball."],
+      ["Things with legs that can't walk", ["TABLE", "CHAIR", "STOOL", "TRIPOD"], "They stand still.", "A camera stand."],
+      ["Words before FALL", ["WATER", "NIGHT", "RAIN", "SNOW"], "Add a dropping word.", "Niagara."],
+      ["Pirate talk", ["AHOY", "MATEY", "AVAST", "SCALLYWAG"], "Talk like you sail the seven seas.", "Hello on a ship."]
+    ],
+    [
+      ["Things you plant", ["SEED", "BULB", "SAPLING", "ACORN"], "Grow it.", "An oak starts as one."],
+      ["Sugary things", ["SUGAR", "SYRUP", "FROSTING", "LOLLIPOP"], "Sugar rush!", "Pancakes swim in it."],
+      ["Things with a lid", ["JAR", "BOX", "POT", "EYE"], "Close it up.", "You blink it."],
+      ["Words before SHIP", ["FRIEND", "LEADER", "CHAMPION", "MEMBER"], "Add SHIP to the end.", "Pals."]
+    ],
+    [
+      ["Clothing patterns", ["PLAID", "POLKA DOT", "STRIPE", "PAISLEY"], "Fabric designs.", "Dots."],
+      ["Ways to say goodbye", ["BYE", "CIAO", "ADIOS", "FAREWELL"], "Time to go.", "Spanish."],
+      ["Smelly things", ["SOCKS", "GARBAGE", "SKUNK", "COMPOST"], "Pinch your nose.", "Under your bed."],
+      ["Starts with a body part", ["HANDLE", "EARLY", "LEGEND", "ARMY"], "Look at the start of each word.", "Soldiers."]
+    ],
+    [
+      ["Things in an orchestra", ["CELLO", "HARP", "OBOE", "CLARINET"], "The concert hall.", "Angels play it."],
+      ["Things in a wallet", ["CASH", "RECEIPT", "COUPON", "LICENSE"], "Back pocket.", "Shows you can drive."],
+      ["Things that open", ["DOOR", "PARACHUTE", "MIND", "WINDOW"], "Open it up.", "Before landing."],
+      ["Hidden colours", ["STEAL", "SHRED", "STAND", "PROSE"], "Look inside each word for something from a paint box.", "A robber hides a blue-green."]
+    ],
+    [
+      ["Fish we eat", ["SALMON", "TUNA", "COD", "TROUT"], "Seafood dinner.", "It comes in a can."],
+      ["Amusement park rides", ["COASTER", "TEACUPS", "CAROUSEL", "FLUME"], "Hold on tight!", "Spin in a giant mug."],
+      ["Things with a crown", ["KING", "TOOTH", "PINEAPPLE", "QUEEN"], "Not just royalty.", "Dentists fix this."],
+      ["Words before STICK", ["CHOP", "LIP", "DRUM", "JOY"], "Add a skinny word.", "You eat noodles with two."]
+    ],
+    [
+      ["Tropical fruits", ["COCONUT", "PAPAYA", "KIWI", "GUAVA"], "Island fruits.", "Brown and hairy."],
+      ["Bedroom furniture", ["BED", "DRESSER", "CLOSET", "NIGHTSTAND"], "Time to sleep.", "Hang your clothes in it."],
+      ["Ways to laugh", ["GIGGLE", "CHUCKLE", "SNORT", "CACKLE"], "Ha ha!", "A witch laughs this way."],
+      ["Words before POWER", ["HORSE", "WILL", "FLOWER", "MAN"], "Add a strength word.", "Engines are measured in it."]
+    ],
+    [
+      ["Under the sea", ["CORAL", "SEAWEED", "KELP", "SPONGE"], "Dive down deep.", "A colourful reef."],
+      ["Loud things", ["SIREN", "FIREWORK", "JACKHAMMER", "ROOSTER"], "Cover your ears.", "Wakes up the farm."],
+      ["Detective words", ["CLUE", "SUSPECT", "ALIBI", "MYSTERY"], "Who did it?", "Where were you that night?"],
+      ["Words after TOOTH", ["BRUSH", "PASTE", "ACHE", "PICK"], "Add a word after TOOTH.", "Squeeze the tube."]
+    ],
+    [
+      ["Hobbies", ["KNITTING", "FISHING", "GARDENING", "PAINTING"], "Free-time fun.", "Rod and reel."],
+      ["Slow things", ["SLOTH", "TORTOISE", "TRAFFIC", "SNAIL"], "Take your time.", "It hangs from trees."],
+      ["Dog tricks", ["FETCH", "SIT", "BEG", "SHAKE"], "Good dog!", "Give me your paw."],
+      ["Words before CASE", ["BOOK", "BRIEF", "PILLOW", "SUIT"], "Add a holder word.", "Packing for a trip."]
+    ],
+    [
+      ["Wedding things", ["BRIDE", "RING", "VEIL", "BOUQUET"], "Here comes the bride.", "Flowers that get thrown."],
+      ["Things you write or draw with", ["QUILL", "CRAYON", "MARKER", "PENCIL"], "Make your mark.", "An old feather."],
+      ["Words that mean big", ["HUGE", "GIANT", "MASSIVE", "JUMBO"], "Supersize it.", "A famous elephant's name."],
+      ["Words that mean small", ["TINY", "PUNY", "MINI", "WEE"], "Little.", "A Scottish word."]
+    ],
+    [
+      ["Units of time", ["SECOND", "MINUTE", "HOUR", "DECADE"], "Tick tock.", "Ten years."],
+      ["Units of length", ["INCH", "FOOT", "MILE", "METER"], "Measure it.", "Also a body part."],
+      ["Things in a salad", ["CUCUMBER", "TOMATO", "CROUTON", "DRESSING"], "Toss it.", "A crunchy bread cube."],
+      ["Words before TIME", ["BED", "LUNCH", "OVER", "HALF"], "Add TIME.", "Sleepy."]
+    ],
+    [
+      ["Mail things", ["STAMP", "ENVELOPE", "POSTCARD", "PARCEL"], "Check the mailbox.", "Stick it in the corner."],
+      ["Things with rings", ["SATURN", "TREE", "ONION", "BOXER"], "Circles and layers.", "Count them to find its age."],
+      ["Things with spots", ["LEOPARD", "DALMATIAN", "LADYBUG", "DICE"], "Dotty.", "The firehouse dog."],
+      ["Words before CREAM", ["ICE", "SOUR", "SUN", "WHIPPED"], "Add CREAM.", "It protects your skin."]
+    ],
+    [
+      ["Seeds we eat", ["SUNFLOWER", "SESAME", "POPPY", "CHIA"], "Tiny but tasty.", "On a burger bun."],
+      ["Things in a cave", ["BAT", "CRYSTAL", "TUNNEL", "ECHO"], "Spooky underground.", "Hello... hello... hello."],
+      ["Words meaning run away", ["FLEE", "BOLT", "SCRAM", "SKEDADDLE"], "Get out of here!", "An old-timey one."],
+      ["Words before BIRD", ["HUMMING", "MOCKING", "BLACK", "LADY"], "Add BIRD.", "Super-fast wings."]
+    ],
+    [
+      ["Shades of green", ["SAGE", "EMERALD", "JADE", "FOREST"], "Grassy colours.", "Also a herb."],
+      ["Italian foods", ["LASAGNA", "RISOTTO", "GELATO", "TIRAMISU"], "Mangia!", "Italian ice cream."],
+      ["Things at a concert", ["STAGE", "AMP", "ENCORE", "MICROPHONE"], "The rock show.", "One more song!"],
+      ["Rhymes with FUN", ["BUN", "RUN", "TON", "NONE"], "Say them out loud.", "A bread roll."]
+    ],
+    [
+      ["Bath time things", ["BUBBLES", "SOAP", "DUCKY", "LOOFAH"], "Scrub-a-dub.", "A yellow rubber friend."],
+      ["Ways to say yes", ["YEP", "SURE", "OKAY", "ABSOLUTELY"], "Agree with me.", "The longest one means 100%."],
+      ["Ways to say no", ["NOPE", "NAH", "NEVER", "NEGATIVE"], "Disagree.", "How a pilot says it on the radio."],
+      ["Hidden fruits", ["PEARL", "FIGURE", "PLUMBER", "UPDATE"], "Look inside each word.", "Someone who fixes pipes."]
+    ],
+    [
+      ["Kinds of bears", ["GRIZZLY", "PANDA", "POLAR", "BROWN"], "Growl.", "It eats bamboo."],
+      ["Things in a lunchbox", ["THERMOS", "NAPKIN", "JUICE BOX", "YOGURT"], "Packed lunch.", "Keeps soup hot."],
+      ["Video game words", ["BOSS", "RESPAWN", "CONTROLLER", "POWERUP"], "Press start.", "The big bad guy at the end."],
+      ["Words before SOME", ["AWE", "HAND", "LONE", "TOOTH"], "Add SOME.", "Good-looking."]
+    ],
+    [
+      ["Mountain words", ["PEAK", "SUMMIT", "CLIFF", "VALLEY"], "Climb high.", "The very top."],
+      ["Potato dishes", ["MASHED", "BAKED", "TOTS", "HASH BROWN"], "Spuds!", "Little crispy bites."],
+      ["White things", ["MILK", "PAPER", "SWAN", "SALT"], "Pale as can be.", "A graceful bird."],
+      ["Words before LINE", ["DEAD", "FINISH", "HEAD", "SKY"], "Add LINE.", "The end of a race."]
+    ],
+    [
+      ["Creepy crawlies", ["CENTIPEDE", "SLUG", "TICK", "MITE"], "Eek, it's crawling!", "Slimy, with no shell."],
+      ["Sports gear", ["NET", "GLOVE", "PUCK", "WHISTLE"], "Gear up.", "Hockey."],
+      ["Things you can pitch", ["TENT", "BALL", "IDEA", "VOICE"], "One verb.", "Sell your plan."],
+      ["Clock parts", ["HAND", "FACE", "DIAL", "PENDULUM"], "Tick tock.", "Swings back and forth."]
+    ],
+    [
+      ["Parts of a bird", ["BEAK", "FEATHER", "TALON", "WING"], "Bird anatomy.", "An eagle's claw."],
+      ["Fabrics", ["COTTON", "WOOL", "DENIM", "SILK"], "Feel the cloth.", "Jeans."],
+      ["Kinds of roads", ["STREET", "AVENUE", "HIGHWAY", "LANE"], "Drive along.", "Fast and wide."],
+      ["Words before WORD", ["PASS", "CROSS", "BUZZ", "KEY"], "Add WORD.", "A secret login."]
+    ],
+    [
+      ["Things in the fridge", ["LEFTOVERS", "JUICE", "JAM", "SALAD"], "Open the cold door.", "Yesterday's dinner."],
+      ["Kinds of clouds", ["CUMULUS", "CIRRUS", "STRATUS", "NIMBUS"], "Sky science.", "The fluffy ones."],
+      ["Words before WOOD", ["DRIFT", "HOLLY", "PLY", "SANDAL"], "Add WOOD.", "A movie town."],
+      ["Superpowers", ["FLIGHT", "STRENGTH", "SPEED", "XRAY"], "Super!", "See through walls."]
+    ],
+    [
+      ["Big cats", ["JAGUAR", "CHEETAH", "PANTHER", "LYNX"], "Wild cats.", "The fastest one."],
+      ["Things at a gas station", ["PUMP", "DIESEL", "SNACKS", "CAR WASH"], "Fill up the tank.", "Bubbles for your car."],
+      ["Things with handles", ["MUG", "BUCKET", "BROOM", "BRIEFCASE"], "Grab it.", "Tea time."],
+      ["Animals with funny names", ["AXOLOTL", "BLOBFISH", "WOMBAT", "NARWHAL"], "Weird and wonderful.", "The unicorn of the sea."]
+    ],
+    [
+      ["Candy shop treats", ["TOFFEE", "CARAMEL", "TRUFFLE", "NOUGAT"], "The candy store.", "A chocolate ball."],
+      ["Hollow things", ["STRAW", "PIPE", "TUBE", "BAMBOO"], "Empty inside.", "You sip through it."],
+      ["Ways to walk", ["STROLL", "STOMP", "TIPTOE", "WADDLE"], "On foot.", "Like a duck."],
+      ["Words before WARD", ["BACK", "FOR", "TO", "HOME"], "Add WARD.", "Rewind."]
+    ],
+    [
+      ["Gemstones", ["SAPPHIRE", "TOPAZ", "OPAL", "AMETHYST"], "A treasure chest.", "The purple one."],
+      ["Martial arts", ["KARATE", "JUDO", "KUNG FU", "TAEKWONDO"], "Hi-yah!", "Korean kicks."],
+      ["Bread spreads", ["MARMALADE", "HUMMUS", "JAM", "BUTTER"], "Spread it on.", "Made from oranges."],
+      ["Words before PAPER", ["NEWS", "SAND", "WALL", "TISSUE"], "Add PAPER.", "Rough, for smoothing wood."]
+    ],
+    [
+      ["Australian animals", ["KOALA", "EMU", "DINGO", "PLATYPUS"], "G'day!", "A mammal that lays eggs."],
+      ["Containers", ["CRATE", "BARREL", "CARTON", "TIN"], "They hold stuff.", "Milk comes in one."],
+      ["Words that mean quiet", ["HUSH", "SILENT", "MUTE", "SHH"], "Library voices.", "A TV button."],
+      ["Things with a needle", ["COMPASS", "PINE", "SYRINGE", "RECORD"], "Pointy bits.", "It points north."]
+    ],
+    [
+      ["Arctic animals", ["WALRUS", "SEAL", "ORCA", "REINDEER"], "Up near the North Pole.", "Tusks."],
+      ["Things you do on a phone", ["TEXT", "CALL", "SCROLL", "SELFIE"], "Check your device.", "A picture of yourself."],
+      ["Pointy things", ["ARROW", "SPEAR", "THORN", "CACTUS"], "Ouch, sharp.", "A desert plant."],
+      ["Words before CRACKER", ["NUT", "FIRE", "SODA", "ANIMAL"], "Add CRACKER.", "Bang!"]
+    ],
+    [
+      ["Soups", ["CHOWDER", "MINESTRONE", "GUMBO", "BORSCHT"], "A bowl and a spoon.", "Clam."],
+      ["Bike parts", ["PEDAL", "CHAIN", "SPOKE", "HANDLEBAR"], "Ride on two wheels.", "Your feet push it."],
+      ["Things you can roll", ["DOUGH", "EYES", "CREDITS", "SLEEVES"], "One verb.", "At the end of a movie."],
+      ["Words before STONE", ["STEP", "MILE", "KEY", "HAIL"], "Add STONE.", "Cross a stream on one."]
+    ],
+    [
+      ["Countries in Europe", ["FRANCE", "SPAIN", "ITALY", "GREECE"], "Across the Atlantic.", "Shaped like a boot."],
+      ["Things on a bed", ["SHEET", "QUILT", "DUVET", "MATTRESS"], "Make your bed.", "Patchwork."],
+      ["Words that mean smart", ["CLEVER", "BRAINY", "BRIGHT", "SHARP"], "Top of the class.", "Like a knife."],
+      ["Words before ACHE", ["HEAD", "STOMACH", "EAR", "BACK"], "Add ACHE.", "Too much thinking."]
+    ],
+    [
+      ["Farm crops", ["WHEAT", "CORN", "BARLEY", "SOYBEAN"], "Out in the field.", "Bread grain."],
+      ["Train words", ["CABOOSE", "TRACK", "STATION", "CONDUCTOR"], "All aboard!", "The last car."],
+      ["Things you blow", ["BUBBLE", "WHISTLE", "KISS", "NOSE"], "Puff.", "Tissue time."],
+      ["Words before WORK", ["HOME", "TEAM", "ART", "FIRE"], "Add WORK.", "Due tomorrow."]
+    ],
+    [
+      ["Bird homes", ["NEST", "COOP", "BIRDHOUSE", "AVIARY"], "Where birds live.", "Chickens."],
+      ["Things that go up and down", ["SEESAW", "ESCALATOR", "TIDE", "ELEVATOR"], "Up, then down.", "On the playground."],
+      ["Forest floor", ["MOSS", "FERN", "PINECONE", "LOG"], "Look down in the forest.", "It falls from evergreens."],
+      ["Words before WHERE", ["ANY", "SOME", "NO", "EVERY"], "Add WHERE.", "All over the place."]
+    ],
+    [
+      ["Purple things", ["EGGPLANT", "LAVENDER", "LILAC", "GRAPE"], "A royal colour.", "It smells lovely."],
+      ["Words that mean fast", ["QUICK", "RAPID", "SPEEDY", "SWIFT"], "Zoom!", "Also a bird."],
+      ["At the dentist", ["DRILL", "FLOSS", "BRACES", "MOUTHWASH"], "Open wide.", "Metal on teeth."],
+      ["Words before ROOM", ["MUSH", "BATH", "CLASS", "BALL"], "Add ROOM.", "A fungus."]
+    ],
+    [
+      ["Mythical creatures", ["UNICORN", "PHOENIX", "MERMAID", "GRIFFIN"], "Legends.", "Rises from the ashes."],
+      ["Things that leak", ["FAUCET", "ROOF", "PEN", "SECRET"], "Drip, drip.", "Gossip."],
+      ["Big storms", ["BLIZZARD", "MONSOON", "TYPHOON", "HURRICANE"], "Wild weather.", "The snowy one."],
+      ["Words before SHELL", ["EGG", "SEA", "NUT", "CLAM"], "Add SHELL.", "Peanuts have one."]
+    ],
+    [
+      ["Made of rubber", ["TIRE", "BOOT", "BAND", "GLOVE"], "Stretchy stuff.", "Holds a ponytail."],
+      ["Dance moves", ["SPIN", "DIP", "TWIRL", "MOONWALK"], "Bust a move.", "A backwards slide."],
+      ["Baby animals", ["CUB", "FOAL", "CALF", "KID"], "Little ones.", "A baby goat, or a child."],
+      ["Words for a nap", ["SNOOZE", "SIESTA", "CATNAP", "DOZE"], "Zzz.", "A Spanish afternoon rest."]
+    ],
+    [
+      ["Things with wheels", ["BIKE", "SKATEBOARD", "WAGON", "STROLLER"], "Roll along.", "A baby's ride."],
+      ["Desert things", ["CAMEL", "DUNE", "OASIS", "MIRAGE"], "Sandy.", "A water stop."],
+      ["Words for a friend", ["BUDDY", "PAL", "CHUM", "MATE"], "Bestie.", "What Australians say."],
+      ["Things with a mouth (not a face)", ["RIVER", "CAVE", "BOTTLE", "HARBOR"], "Not just faces.", "Where it meets the sea."]
+    ],
+    [
+      ["Things with a stem", ["FLOWER", "CHERRY", "PUMPKIN", "LEAF"], "Stalks.", "Halloween."],
+      ["Soccer words", ["GOAL", "REFEREE", "KICKOFF", "OFFSIDE"], "Football (soccer).", "It starts the game."],
+      ["Sleepwear", ["PAJAMAS", "NIGHTGOWN", "ROBE", "ONESIE"], "Bedtime outfit.", "All one piece."],
+      ["Words before POT", ["TEA", "JACK", "CROCK", "HOT"], "Add POT.", "The big prize."]
+    ],
+    [
+      ["Flowers", ["ROSE", "TULIP", "DAISY", "LILY"], "A bouquet.", "Famous in the Netherlands."],
+      ["Things with a crust", ["PIE", "BREAD", "EARTH", "PIZZA"], "The outer layer.", "Our planet."],
+      ["Words before DOG", ["HOT", "BULL", "SHEEP", "WATCH"], "Add DOG.", "Ballpark food."],
+      ["Things you can draw (not with a pencil)", ["PICTURE", "BATH", "CURTAINS", "SWORD"], "One verb.", "Run the water."]
+    ],
+    [
+      ["Kinds of cookies", ["OATMEAL", "GINGERSNAP", "SHORTBREAD", "MACAROON"], "The cookie jar.", "Coconut."],
+      ["Snow travel", ["SKI", "SNOWSHOE", "SNOWMOBILE", "TOBOGGAN"], "Snow day travel.", "A wooden sled."],
+      ["Spooky creatures", ["VAMPIRE", "ZOMBIE", "WEREWOLF", "BANSHEE"], "Creepy!", "Howls at the full moon."],
+      ["Words before BAG", ["SAND", "BEAN", "SLEEPING", "HAND"], "Add BAG.", "A squishy chair."]
+    ],
+    [
+      ["Things people collect", ["STAMPS", "STICKERS", "SEASHELLS", "ROCKS"], "A hobby shelf.", "From the post office."],
+      ["Words for a mess", ["CLUTTER", "JUMBLE", "CHAOS", "SHAMBLES"], "Clean your room!", "Total disorder."],
+      ["Things a cowboy has", ["LASSO", "SPURS", "SADDLE", "STETSON"], "Yee-haw!", "A rope loop."],
+      ["Words before HOUND", ["BLOOD", "GREY", "FOX", "BASSET"], "Add HOUND.", "A racing dog."]
+    ],
+    [
+      ["Ways to say delicious", ["YUMMY", "TASTY", "SCRUMPTIOUS", "DELISH"], "Mmm.", "A long, fancy one."],
+      ["Things in a theater", ["CURTAIN", "SPOTLIGHT", "USHER", "BALCONY"], "Show time.", "Shows you to your seat."],
+      ["Things with a pit", ["AVOCADO", "APRICOT", "OLIVE", "ORCHESTRA"], "Stones inside.", "Guacamole."],
+      ["Words before NAIL", ["FINGER", "TOE", "THUMB", "HANG"], "Add NAIL.", "A little skin flap."]
+    ],
+    [
+      ["Things on a clown", ["WIG", "NOSE", "SHOES", "MAKEUP"], "Honk honk!", "Red and round."],
+      ["Things that come in pairs", ["TWINS", "CHOPSTICKS", "EARRINGS", "SKIS"], "Two of a kind.", "Siblings."],
+      ["Things that wave", ["FLAG", "HAND", "BANNER", "WHEAT"], "Side to side.", "Hello!"],
+      ["Words before CAP", ["ICE", "KNEE", "NIGHT", "THINKING"], "Add CAP.", "A bedtime drink."]
+    ],
+    [
+      ["Ways to say tired", ["SLEEPY", "DROWSY", "WEARY", "POOPED"], "Yawn.", "A silly one."],
+      ["Blue things", ["SKY", "JEANS", "BLUEJAY", "OCEAN"], "A cool colour.", "Denim."],
+      ["At the car wash", ["SUDS", "BRUSHES", "WAX", "DRYER"], "A clean car.", "Makes it shine."],
+      ["Words before SIDE", ["BED", "SEA", "COUNTRY", "FIRE"], "Add SIDE.", "The beach."]
+    ],
+    [
+      ["Citrus fruits", ["ORANGE", "LEMON", "LIME", "TANGERINE"], "Squeeze it.", "A mini orange."],
+      ["Things you can ride", ["HORSE", "WAVE", "CAMEL", "ELEVATOR"], "Hop on.", "A desert ride."],
+      ["Pancake toppings", ["SYRUP", "BUTTER", "BERRIES", "SPRINKLES"], "Stack them up.", "Rainbow bits."],
+      ["Things with eyes (that can't see)", ["POTATO", "NEEDLE", "HURRICANE", "PEACOCK"], "They're not for seeing.", "Thread goes through it."]
+    ],
+    [
+      ["Baby room things", ["CRIB", "RATTLE", "BOTTLE", "DIAPER"], "The nursery.", "Shake it."],
+      ["Words that mean angry", ["MAD", "FURIOUS", "CROSS", "GRUMPY"], "Grrr.", "Also an X shape."],
+      ["Things with a deck", ["SHIP", "CARDS", "SKATEBOARD", "HOUSE"], "Flat surfaces.", "Shuffle them."],
+      ["Words before MARK", ["BOOK", "LAND", "BIRTH", "QUESTION"], "Add MARK.", "Keep your place."]
+    ],
+    [
+      ["Fishing gear", ["ROD", "REEL", "BAIT", "TACKLE"], "Gone fishing.", "Worms."],
+      ["Orange things", ["CARROT", "PUMPKIN", "GOLDFISH", "TRAFFIC CONE"], "Bright!", "A road marker."],
+      ["Words that mean happy", ["GLAD", "JOLLY", "CHEERFUL", "JOYFUL"], "Smile.", "Like Santa."],
+      ["Words before CUP", ["TEA", "BUTTER", "HIC", "WORLD"], "Add CUP.", "A little burp."]
+    ],
+    [
+      ["Lizards", ["IGUANA", "GECKO", "CHAMELEON", "KOMODO"], "The reptile room.", "It changes colour."],
+      ["In a sewing kit", ["THREAD", "THIMBLE", "SPOOL", "BOBBIN"], "Stitch it up.", "A finger cap."],
+      ["Ways to say wow", ["WHOA", "GOSH", "GEE", "GOLLY"], "Amazing!", "An old-timey one."],
+      ["Words before BOAT", ["ROW", "SAIL", "GRAVY", "LIFE"], "Add BOAT.", "A sauce dish at Thanksgiving."]
+    ],
+    [
+      ["In a pond", ["FROG", "DUCK", "REED", "ALGAE"], "Quack.", "Green slime."],
+      ["At a hotel", ["LOBBY", "SUITE", "BELLHOP", "VALET"], "Check in.", "Carries your bags."],
+      ["Words that mean fake", ["PHONY", "BOGUS", "SHAM", "COUNTERFEIT"], "Not real.", "Fake money."],
+      ["Words before BELL", ["DUMB", "BLUE", "JINGLE", "COW"], "Add BELL.", "A gym weight."]
+    ],
+    [
+      ["In a cafe", ["LATTE", "SCONE", "BARISTA", "ESPRESSO"], "The coffee shop.", "Makes your drink."],
+      ["Light rain", ["DRIZZLE", "SPRINKLE", "MIST", "SHOWER"], "Wet, but gentle.", "In the bathroom too."],
+      ["Things you can climb", ["LADDER", "TREE", "MOUNTAIN", "STAIRS"], "Up we go.", "Steps."],
+      ["Words before RING", ["EAR", "KEY", "BOXING", "NOSE"], "Add RING.", "Holds your keys."]
+    ],
+    [
+      ["Football (American) words", ["TOUCHDOWN", "HUDDLE", "QUARTERBACK", "FUMBLE"], "Go team!", "Drop the ball."],
+      ["Baby talk", ["GOO GOO", "DADA", "MAMA", "BABA"], "Coo.", "A first word."],
+      ["Things full of holes", ["SPONGE", "SIEVE", "COLANDER", "SALT SHAKER"], "Holey!", "Drains pasta."],
+      ["Words before BRUSH", ["HAIR", "PAINT", "TOOTH", "TOILET"], "Add BRUSH.", "Art class."]
+    ],
+    [
+      ["Apes and monkeys", ["CHIMP", "GORILLA", "ORANGUTAN", "BABOON"], "Bananas!", "A red-haired ape."],
+      ["At the airport", ["RUNWAY", "GATE", "TERMINAL", "LUGGAGE"], "Fly away.", "Where planes take off."],
+      ["Words that sound like numbers", ["WON", "TOO", "FOR", "ATE"], "Say them out loud.", "I ___ dinner."],
+      ["Things that can be stuffed", ["TURKEY", "PEPPER", "ANIMAL", "CRUST"], "One adjective.", "Thanksgiving."]
+    ],
+    [
+      ["Beans", ["PINTO", "LIMA", "GREEN", "FAVA"], "Legumes.", "A city in Peru."],
+      ["Words that mean jump", ["LEAP", "HOP", "BOUND", "VAULT"], "Spring up.", "A bank safe."],
+      ["Things with blades", ["SKATE", "BLENDER", "FAN", "LAWNMOWER"], "Spin and cut.", "An ice rink shoe."],
+      ["Words before CHEESE", ["CREAM", "COTTAGE", "STRING", "BLUE"], "Add CHEESE.", "A small house."]
+    ],
+    [
+      ["Gym class", ["DODGEBALL", "RELAY", "SITUP", "JUMP ROPE"], "PE class.", "Run and pass the baton."],
+      ["In the city", ["SKYSCRAPER", "SUBWAY", "CROSSWALK", "BILLBOARD"], "Downtown.", "An underground train."],
+      ["Words for dirty", ["GRIMY", "MUDDY", "FILTHY", "GRUBBY"], "Wash up.", "After playing in the rain."],
+      ["Hidden vehicles", ["SCARF", "BUSY", "VANISH", "CABIN"], "Look inside each word.", "A taxi hides in a log house."]
+    ],
+    [
+      ["Pie flavours", ["CHERRY", "PUMPKIN", "KEY LIME", "APPLE"], "A slice of dessert.", "From Florida."],
+      ["Things with a cord", ["LAMP", "VACUUM", "HAIRDRYER", "KETTLE"], "Plug it in.", "Cleans floors."],
+      ["Things that sparkle", ["GLITTER", "DIAMOND", "SEQUIN", "STAR"], "Shiny!", "A craft mess."],
+      ["Words that mean talk", ["CHAT", "BLAB", "YAP", "GAB"], "Chit-chat.", "The gift of the ___."]
+    ],
+    [
+      ["First aid kit", ["PLASTER", "GAUZE", "TWEEZERS", "OINTMENT"], "Ouch, help!", "Pulls out splinters."],
+      ["Gymnastics moves", ["CARTWHEEL", "HANDSTAND", "SPLIT", "SOMERSAULT"], "Tumble.", "A wheel shape."],
+      ["Sauces", ["PESTO", "BBQ", "ALFREDO", "SOY"], "Dip it.", "Green, made from basil."],
+      ["Words before PUFF", ["CREAM", "POWDER", "MAGIC", "CHEESE"], "Add PUFF.", "A dragon from a song."]
+    ],
+    [
+      ["Body organs", ["HEART", "LUNG", "LIVER", "BRAIN"], "Inside you.", "It thinks."],
+      ["Map words", ["LEGEND", "GRID", "NORTH", "BORDER"], "Find your way.", "Explains the symbols."],
+      ["Kinds of puzzles", ["JIGSAW", "CROSSWORD", "SUDOKU", "MAZE"], "Brain teasers.", "A number grid."],
+      ["Words before BONE", ["BACK", "CHEEK", "FUNNY", "WISH"], "Add BONE.", "Make a wish at dinner."]
+    ],
+    [
+      ["Jackets", ["PARKA", "BLAZER", "FLEECE", "TRENCH"], "Zip up.", "Fancy for school or work."],
+      ["Words that mean scared", ["AFRAID", "SPOOKED", "JUMPY", "TIMID"], "Eek!", "Shy and nervous."],
+      ["Cake decorations", ["FONDANT", "CHERRY", "ROSETTE", "ICING"], "Decorate it.", "A smooth sugar sheet."],
+      ["Add ER to get a job", ["FARM", "TEACH", "BAKE", "PAINT"], "Add two letters for a job.", "Makes bread."]
+    ],
+    [
+      ["Car noises", ["HONK", "VROOM", "BEEP", "SCREECH"], "On the road.", "An engine revving."],
+      ["Prizes", ["MEDAL", "TROPHY", "RIBBON", "PLAQUE"], "Winner!", "First place."],
+      ["Dairy foods", ["CREAM", "YOGURT", "BUTTER", "KEFIR"], "From the cow.", "A tangy drink."],
+      ["Words before GROUND", ["PLAY", "BACK", "UNDER", "CAMP"], "Add GROUND.", "The recess spot."]
+    ],
+    [
+      ["In a fish tank", ["GRAVEL", "FILTER", "BUBBLER", "SNAIL"], "The aquarium.", "Cleans the water."],
+      ["Ouch words", ["OUCH", "OW", "OOF", "YOWCH"], "That hurt!", "The shortest one."],
+      ["Crunchy foods", ["CELERY", "NACHO", "CRISP", "GRANOLA"], "Loud chewing.", "A green stalk."],
+      ["Words before CUT", ["HAIR", "PAPER", "UPPER", "SHORT"], "Add CUT.", "A boxing punch."]
+    ],
+    [
+      ["Rocket launch words", ["ROCKET", "LAUNCH", "ORBIT", "COUNTDOWN"], "3, 2, 1, liftoff!", "Go around a planet."],
+      ["Things that come in a can", ["SODA", "BEANS", "SOUP", "PAINT"], "Pop the lid.", "Colours the walls."],
+      ["Knots", ["BOWLINE", "GRANNY", "SLIPKNOT", "HITCH"], "Tie it up.", "Sounds like a grandma."],
+      ["Words before GLASS", ["HOUR", "EYE", "MAGNIFYING", "SUN"], "Add GLASS.", "A sand timer."]
+    ],
+    [
+      ["Root vegetables", ["BEET", "RADISH", "TURNIP", "PARSNIP"], "Dig them up.", "The red one."],
+      ["Things that can be electric", ["EEL", "GUITAR", "CAR", "SCOOTER"], "Zap.", "A sea creature."],
+      ["Names for grandparents", ["NANA", "POPPA", "GRAMPS", "MEEMAW"], "Family!", "A Southern grandma."],
+      ["Words before SHOW", ["TALK", "GAME", "SLIDE", "ROAD"], "Add SHOW.", "A presentation."]
+    ],
+    [
+      ["Sundae toppings", ["FUDGE", "CHERRY", "NUTS", "SPRINKLES"], "The ice cream treat.", "Red, right on top."],
+      ["Fuzzy things", ["PEACH", "KIWI", "MOSS", "BEARD"], "Soft little hairs.", "Green on rocks."],
+      ["Words that mean throw", ["TOSS", "HURL", "LOB", "CHUCK"], "Pitch it.", "Also a name."],
+      ["Words before BUG", ["LADY", "BED", "STINK", "JUNE"], "Add BUG.", "A summer month."]
+    ],
+    [
+      ["Cat breeds", ["SIAMESE", "PERSIAN", "TABBY", "SPHYNX"], "Meow.", "Hairless."],
+      ["Herbs", ["BASIL", "PARSLEY", "THYME", "OREGANO"], "Season it.", "Sounds like time."],
+      ["Slang for money", ["DOUGH", "BUCKS", "MOOLAH", "LOOT"], "Cash slang.", "Pirate treasure."],
+      ["Words before FIRE", ["CAMP", "WILD", "BON", "CEASE"], "Add FIRE.", "Roast marshmallows."]
+    ],
+    [
+      ["Places to sleep", ["HAMMOCK", "BUNK", "COT", "FUTON"], "Nap spots.", "Hangs between two trees."],
+      ["Words that mean great", ["AWESOME", "SUPERB", "STELLAR", "FANTASTIC"], "Excellent!", "Starry."],
+      ["Things you fold", ["LAUNDRY", "ARMS", "NAPKIN", "MAP"], "Bend it in half.", "Clothes."],
+      ["Words before SICK", ["HOME", "SEA", "CAR", "LOVE"], "Add SICK.", "A tummy on a boat."]
+    ],
+    [
+      ["In a parade", ["FLOAT", "BAND", "BATON", "CONFETTI"], "March down the street.", "A big decorated truck."],
+      ["Things you squeeze", ["TOOTHPASTE", "STRESS BALL", "KETCHUP", "ACCORDION"], "Press hard.", "A musical squeeze box."],
+      ["Shades of grey", ["SILVER", "SLATE", "ASH", "CHARCOAL"], "Not quite black.", "Volcano dust."],
+      ["Words before CHAIR", ["ARM", "HIGH", "ROCKING", "WHEEL"], "Add CHAIR.", "A baby eats here."]
+    ],
+    [
+      ["Winter sports", ["HOCKEY", "SKIING", "CURLING", "LUGE"], "The cold Olympics.", "Brooms on ice."],
+      ["Things that hang", ["CHANDELIER", "PINATA", "MOBILE", "BAT"], "Up high.", "Break it with a stick."],
+      ["Ways to cut food", ["CHOP", "SLICE", "DICE", "MINCE"], "Knife skills.", "Tiny cubes."],
+      ["Add STER to make an animal", ["OY", "ROO", "HAM", "LOB"], "Add STER.", "A pet that runs on a wheel."]
+    ],
+    [
+      ["Party foods", ["DIP", "SLIDER", "PUNCH", "MEATBALL"], "Snacks for guests.", "A drink in a big bowl."],
+      ["Hard things", ["ROCK", "STEEL", "BONE", "BRICK"], "Tough stuff.", "Builds walls."],
+      ["Sounds at a sports game", ["CHEER", "WHISTLE", "BUZZER", "CHANT"], "Crowd noise.", "The end of the quarter."],
+      ["Things with a tongue", ["SHOE", "BELL", "SNAKE", "FROG"], "Not only in mouths.", "Lace it up."]
+    ]
+  ].map(p => ({ groups: p.map(([name, words, h1, h2], i) => ({ level: i + 1, name, words, hints: [h1, h2] })) }));
+
+  const $ = id => document.getElementById(id);
+  const board = $("board"), toast = $("toast"), sel = $("puzzleSelect");
+  const MAX_MISTAKES = 4, MAX_HINTS = 3;
+  let done = {};
+  try { done = JSON.parse(localStorage.getItem("wordLinksDone") || "{}") || {}; } catch (e) {}
+
+  let pi = 0, order, selected, solved, mistakes, guesses, hintsUsed, hintLog, clued, over;
+
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function load(i) {
+    pi = i;
+    const P = PUZZLES[pi];
+    order = shuffle(P.groups.flatMap(g => g.words));
+    selected = new Set(); solved = []; mistakes = 0; guesses = new Set();
+    hintsUsed = 0; hintLog = []; clued = new Set(); over = false;
+    toast.textContent = "";
+    $("end").hidden = true; $("controls").hidden = false;
+    render();
+  }
+
+  function renderPicker() {
+    sel.innerHTML = PUZZLES.map((_, i) =>
+      `<option value="${i}" ${i === pi ? "selected" : ""}>Puzzle ${i + 1}${done[i] ? " \u2713" : ""}</option>`).join("");
+    const n = Object.keys(done).length;
+    $("solvedCount").textContent = `Solved ${n} of ${PUZZLES.length}`;
+  }
+
+  function render() {
+    renderPicker();
+    const P = PUZZLES[pi];
+    const solvedRows = solved.map(gi => {
+      const g = P.groups[gi];
+      return `<div class="solved c${g.level} ${gi === lastSolved ? "pop" : ""}"><b>${esc(g.name)}</b><span>${g.words.map(esc).join(", ")}</span></div>`;
+    }).join("");
+    const left = order.filter(w => !solved.some(gi => P.groups[gi].words.includes(w)));
+    let rows = "";
+    for (let r = 0; r < left.length; r += 4) {
+      rows += `<div class="row">${left.slice(r, r + 4).map(w =>
+        `<button type="button" class="tile ${clued.has(w) ? "clued" : ""}" data-w="${esc(w)}" aria-pressed="${selected.has(w)}" ${over ? "disabled" : ""}>${esc(w)}</button>`).join("")}</div>`;
+    }
+    board.innerHTML = solvedRows + rows;
+    lastSolved = -1;
+
+    const leftM = MAX_MISTAKES - mistakes;
+    $("dots").innerHTML = Array.from({ length: MAX_MISTAKES }, (_, i) => `<i class="${i < leftM ? "" : "gone"}"></i>`).join("");
+    $("mistakesText").textContent = `${leftM} mistakes left`;
+    $("hintCount").textContent = `Hints left: ${MAX_HINTS - hintsUsed}`;
+    $("submitBtn").disabled = selected.size !== 4 || over;
+    $("clearBtn").disabled = selected.size === 0 || over;
+    $("hintBtn").disabled = hintsUsed >= MAX_HINTS || over;
+    $("hintBtn").textContent = hintsUsed >= MAX_HINTS ? "No hints left" : `Get a hint (${MAX_HINTS - hintsUsed})`;
+    $("hintList").innerHTML = hintLog.map(h => `<li>${esc(h)}</li>`).join("");
+  }
+  let lastSolved = -1;
+
+  function say(msg) { toast.textContent = msg; }
+
+  function submit() {
+    if (selected.size !== 4 || over) return;
+    const P = PUZZLES[pi];
+    const pick = [...selected].sort();
+    const key = pick.join("|");
+    if (guesses.has(key)) { say("You already tried those four."); return; }
+    guesses.add(key);
+    const gi = P.groups.findIndex(g => pick.every(w => g.words.includes(w)));
+    if (gi >= 0) {
+      solved.push(gi); lastSolved = gi; selected.clear();
+      say(["Nice!", "Got it!", "Great find!", "Well done!"][solved.length - 1]);
+      if (solved.length === 4) return finish(true);
+      render();
+      return;
+    }
+    mistakes++;
+    const close = P.groups.some(g => !solved.includes(P.groups.indexOf(g)) && pick.filter(w => g.words.includes(w)).length === 3);
+    say(close ? "So close! One away..." : "Not a group. Try again.");
+    render();
+    board.querySelectorAll('.tile[aria-pressed="true"]').forEach(t => { t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake"); });
+    if (mistakes >= MAX_MISTAKES) setTimeout(() => finish(false), 450);
+  }
+
+  function finish(won) {
+    over = true;
+    const P = PUZZLES[pi];
+    if (!won) {
+      // Show the groups that were not found, easiest first
+      P.groups.map((g, i) => i).filter(i => !solved.includes(i)).sort((a, b) => P.groups[a].level - P.groups[b].level).forEach(i => solved.push(i));
+    } else {
+      done[pi] = true;
+      try { localStorage.setItem("wordLinksDone", JSON.stringify(done)); } catch (e) {}
+    }
+    selected.clear();
+    say("");
+    $("endText").textContent = won
+      ? (mistakes === 0 && hintsUsed === 0 ? "Perfect! No mistakes and no hints." : `Solved with ${mistakes} mistake${mistakes === 1 ? "" : "s"} and ${hintsUsed} hint${hintsUsed === 1 ? "" : "s"}.`)
+      : "Out of mistakes. Here are the answers.";
+    $("controls").hidden = true; $("end").hidden = false;
+    $("nextBtn").hidden = PUZZLES.length < 2;
+    render();
+  }
+
+  // Hints: aim at the easiest group not found yet. First a gentle nudge,
+  // then (if asked again) a stronger nudge that also outlines one word.
+  const hintStep = {};
+  function hint() {
+    if (hintsUsed >= MAX_HINTS || over) return;
+    const P = PUZZLES[pi];
+    const open = P.groups.map((g, i) => i).filter(i => !solved.includes(i)).sort((a, b) => P.groups[a].level - P.groups[b].level);
+    let gi = open.find(i => (hintStep[pi + ":" + i] || 0) === 1);
+    if (gi === undefined) gi = open.find(i => !(hintStep[pi + ":" + i]));
+    if (gi === undefined) { say("You've used every hint there is for the groups left."); return; }
+    const k = pi + ":" + gi, step = hintStep[k] || 0;
+    const g = P.groups[gi];
+    let text = g.hints[step];
+    if (step === 1) {
+      const w = g.words.find(x => !clued.has(x)) || g.words[0];
+      clued.add(w);
+      text += ` (The outlined word ${w} is in this group.)`;
+    }
+    hintStep[k] = step + 1;
+    hintsUsed++;
+    hintLog.push(text);
+    say("Hint added below.");
+    render();
+  }
+
+  board.addEventListener("click", e => {
+    const t = e.target.closest(".tile"); if (!t || over) return;
+    const w = t.dataset.w;
+    if (selected.has(w)) selected.delete(w);
+    else if (selected.size < 4) selected.add(w);
+    else { say("You can only pick four."); return; }
+    say("");
+    render();
+    board.querySelector(`.tile[data-w="${CSS.escape(w)}"]`)?.focus();
+  });
+  const go = i => { resetHints(); load((i + PUZZLES.length) % PUZZLES.length); };
+  sel.addEventListener("change", () => go(Number(sel.value)));
+  $("prevBtn").addEventListener("click", () => go(pi - 1));
+  $("nextPuzzleBtn").addEventListener("click", () => go(pi + 1));
+  $("randomBtn").addEventListener("click", () => {
+    const left = PUZZLES.map((_, i) => i).filter(i => !done[i] && i !== pi);
+    const pool = left.length ? left : PUZZLES.map((_, i) => i).filter(i => i !== pi);
+    go(pool[Math.floor(Math.random() * pool.length)]);
+  });
+  function resetHints() { for (const k in hintStep) delete hintStep[k]; }
+  $("shuffleBtn").addEventListener("click", () => { shuffle(order); render(); });
+  $("clearBtn").addEventListener("click", () => { selected.clear(); render(); });
+  $("submitBtn").addEventListener("click", submit);
+  $("hintBtn").addEventListener("click", hint);
+  $("retryBtn").addEventListener("click", () => { resetHints(); load(pi); });
+  $("nextBtn").addEventListener("click", () => { resetHints(); load((pi + 1) % PUZZLES.length); });
+  addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName !== "BUTTON") submit(); });
+
+  // Start on the first puzzle not solved yet
+  const first = PUZZLES.findIndex((_, i) => !done[i]);
+  load(first < 0 ? 0 : first);
+}
+</script>
+<script>
+{
+  // Fullscreen button: uses the browser's real fullscreen, or fills the window if that is blocked
+  const target = document.querySelector("main"), btn = document.getElementById("fullBtn");
+  const isOn = () => target.classList.contains("full") || document.fullscreenElement === target;
+  const sync = () => { btn.textContent = isOn() ? "Exit fullscreen" : "Fullscreen"; dispatchEvent(new Event("resize")); };
+  btn.addEventListener("click", async () => {
+    btn.blur();
+    if (isOn()) {
+      if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) {} }
+      target.classList.remove("full"); document.body.style.overflow = ""; sync(); return;
+    }
+    try { await target.requestFullscreen(); } catch (e) { target.classList.add("full"); document.body.style.overflow = "hidden"; }
+    sync();
+  });
+  document.addEventListener("fullscreenchange", sync);
+}
+</script>
+</body>
+</html>

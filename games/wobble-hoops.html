@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wobble Hoops</title>
+<meta name="claude:search" content="Wobble Hoops is a two-player basketball game for one computer. Each player controls a team of two wobbly players with a single jump key; the players sway left and right and leap the way they lean. Hold the jump key to charge a shot and release it in the green zone of the timing meter to score. Every round a random mode is announced: short arms, long arms, a heavy ball or a light ball. Missed shots get teased by the crowd. First to 11 points wins. A one-button physics basketball game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday: simple, clean, friendly school arcade
+   IDEA   a gym court seen from the side, set into the site's white shelf as a dark screen in a tidy housing
+   PICTURE the court itself, large: two wobbly pink players, two wobbly blue players, a hoop at each end
+   COLOUR white page, near-black text, one blue accent; team pink and team blue, orange ball, wood floor
+   TYPE   Rubik for everything, Press Start 2P for the logo, score and round banner
+   LAYOUT title row, court, score bar, then the controls for each team side by side */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121420);--panel:light-dark(#f4f5f9,#1c1f2e);--line:light-dark(#e3e5ee,#2c3044);--ink:light-dark(#15172b,#f2f3f8);--soft:light-dark(#5a5e75,#a7abc2);--accent:light-dark(#2b4bf2,#6f86ff);--p1:#ff4f8b;--p2:#7cc4ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Rubik",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.top{border-bottom:1px solid var(--line)}
+.top .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px max(5vw,16px)}
+.logo{font:13px/1 "Press Start 2P",monospace;text-decoration:none;display:flex;align-items:center;min-height:44px}
+.back{color:var(--soft);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px}
+.back:hover{color:var(--ink);background:var(--panel)}
+main{max-width:980px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 48px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);margin-bottom:6px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.lead{margin:6px 0 18px;color:var(--soft);max-width:42em}
+.housing{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(10px,1.6vw,16px)}
+.screen{position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:#1a1c2e;touch-action:none;user-select:none;-webkit-user-select:none}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;background:rgba(14,15,30,.62);color:#fff}
+.overlay[hidden]{display:none}
+.overlay h2{font:clamp(16px,3vw,24px)/1.35 "Press Start 2P",monospace;margin:0 0 14px}
+.overlay p{margin:0 auto 18px;color:#cfd2e6;max-width:30em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:10px;font:600 16px "Rubik",sans-serif;border:0;cursor:pointer;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:12px 4px 2px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;font-weight:500}
+.stats b{font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:28px}
+.help div{border:1px solid var(--line);border-radius:14px;padding:16px}
+.help h3{font-size:17px;margin:0 0 6px}
+.help p{margin:0;color:var(--soft);font-size:15px}
+kbd{font:600 13px "Rubik",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--bg);color:var(--ink);white-space:nowrap}
+.housing.full,.housing:fullscreen{position:fixed;inset:0;z-index:50;border:0;border-radius:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px;background:var(--panel)}
+.housing.full>*,.housing:fullscreen>*{width:min(100%,calc((100vh - 120px) * 1.5))}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="../index.html">Tim's Games</a>
+  <a class="back" href="../games.html">&larr; All games</a>
+</div></header>
+
+<main>
+  <span class="tag">Sports</span>
+  <h1>Wobble Hoops</h1>
+  <p class="lead">Two players, one computer, one button each. Your two players wobble left and right and jump the way they lean. Grab the ball, hold jump to line up your shot, and let go in the green. First to 11 points wins.</p>
+
+  <section class="housing" aria-label="Game">
+    <div class="screen" id="screen">
+      <canvas id="game" role="img" aria-label="Wobble Hoops basketball court in a gym with a crowd"></canvas>
+      <div class="overlay" id="overlay">
+        <div>
+          <h2 id="ovTitle">Wobble Hoops</h2>
+          <p id="ovText">Pink team jumps with W and shoots at the right hoop. Blue team jumps with the up arrow and shoots at the left hoop.</p>
+          <button class="btn" id="startBtn" type="button">Start match</button>
+        </div>
+      </div>
+    </div>
+    <div class="bar">
+      <div class="stats" aria-live="polite">
+        <span><i class="dot" style="background:var(--p1)"></i>Pink <b id="s1">0</b></span>
+        <span><i class="dot" style="background:var(--p2)"></i>Blue <b id="s2">0</b></span>
+        <span>Mode: <b id="modeName">None yet</b></span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost" id="fullBtn" type="button">Fullscreen</button>
+        <button class="btn ghost" id="pauseBtn" type="button">Pause</button>
+        <button class="btn ghost" id="restartBtn" type="button">Restart</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="help" aria-label="How to play">
+    <div><h3>Pink team</h3><p><kbd>W</kbd> jumps. You shoot at the hoop on the right. On a tablet, tap the left half.</p></div>
+    <div><h3>Blue team</h3><p><kbd>&uarr;</kbd> jumps. You shoot at the hoop on the left. On a tablet, tap the right half.</p></div>
+    <div><h3>Shooting</h3><p>When you have the ball, hold your jump key. Let go when the marker is in the green zone. Too early falls short, too late flies long. Far shots fill the meter further.</p></div>
+    <div><h3>Points and modes</h3><p>Baskets are 2 points, or 3 from behind the curved three-point line. Touch the other team's ball to knock it loose. Miss a shot and the crowd will let you know. Every round is random: short arms, long arms, heavy ball or light ball.</p></div>
+  </section>
+</main>
+
+<script>
+{
+  const W = 720, H = 480, FLOOR = 438, WIN = 11;
+  const PINK = "#ff4f8b", BLUE = "#7cc4ff", ORANGE = "#ff9a3c", GREEN = "#3ee0a0";
+  const BASE_LEN = 106, ARM = 34, BALL_R = 10, PGRAV = 1400;
+  // Hoops: team 0 (pink) shoots at the right hoop, team 1 (blue) at the left
+  const HOOPS = [{ x: W - 78, y: 200, board: W - 44 }, { x: 78, y: 200, board: 44 }];
+  const RIM = 22, THREE = 300;
+
+  // ----- Round modes: add a new one here -----
+  const MODES = [
+    { id: "short", name: "Short Arms", text: "Everyone has tiny arms this round. Get close!", arm: .55, grav: 1, bounce: .7 },
+    { id: "long", name: "Long Arms", text: "Super long arms this round. Reach for it!", arm: 1.8, grav: 1, bounce: .7 },
+    { id: "heavy", name: "Heavy Ball", text: "The ball is heavy. It drops fast and hardly bounces.", len: 1, grav: 1.6, bounce: .45 },
+    { id: "light", name: "Light Ball", text: "The ball is light. It floats and bounces like crazy.", len: 1, grav: .55, bounce: .88 }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const cv = $("game"), ctx = cv.getContext("2d");
+  const overlay = $("overlay"), ovTitle = $("ovTitle"), ovText = $("ovText"), startBtn = $("startBtn"), pauseBtn = $("pauseBtn");
+
+  let raf = 0, state = "ready"; // ready | intro | play | pause | scored | over
+  let score = [0, 0], round = 0, mode = MODES[0], lastMode = null, intro = 0, pausedFrom, last, flash = null, clock = 0, heckle = null;
+  let players = [], ball;
+  const teams = [{ down: false, charging: false, charge: 0 }, { down: false, charging: false, charge: 0 }];
+
+  function fit() {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    if (state !== "play" && state !== "intro" && state !== "scored") draw();
+  }
+
+  // A fresh random lineup comes on every round (same team jerseys, new faces)
+  const SKINS = ["#f6d2b3", "#e0ac84", "#c68c5e", "#b97a4e", "#8a5634", "#6b4128"];
+  const HAIRS = ["#16110d", "#2a1d14", "#4a2f1c", "#8a4b22", "#c0612b", "#e8c36a", "#b7b7c2"];
+  const STYLES = ["short", "afro", "spiky", "bun", "bald", "mohawk", "long"];
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  let lineup = [];
+  function newLineup() {
+    const used = new Set(lineup.map(l => l.style + l.skin));
+    const next = [];
+    while (next.length < 4) {
+      const l = { skin: pick(SKINS), hair: pick(HAIRS), style: pick(STYLES) };
+      const key = l.style + l.skin;
+      if (used.has(key) || next.some(n => n.style === l.style)) continue; // new faces, no two hairstyles the same
+      next.push(l);
+    }
+    lineup = next;
+  }
+
+  // Swish sound: a short burst of filtered noise (sound starts after the first key press or click)
+  let actx = null;
+  function wakeAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
+  function swishSound() {
+    if (!actx) return;
+    try {
+      const n = Math.floor(actx.sampleRate * .35), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) { const t = i / n; d[i] = (Math.random() * 2 - 1) * (t < .12 ? t / .12 : (1 - t) ** 2); }
+      const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+      src.buffer = buf; f.type = "bandpass"; f.frequency.value = 2600; f.Q.value = .7; g.gain.value = .45;
+      src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+    } catch (e) {}
+  }
+
+  function setup() {
+    newLineup();
+    players = [
+      { team: 0, x: 210, phase: 0, num: 7 }, { team: 0, x: 300, phase: 1.9, num: 23 },
+      { team: 1, x: 420, phase: Math.PI, num: 11 }, { team: 1, x: 510, phase: Math.PI + 1.9, num: 3 }
+    ].map((p, i) => ({ ...p, ...lineup[i], y: FLOOR, vx: 0, vy: 0, ground: true, ang: 0, raise: 0 }));
+    ball = { x: W / 2, y: 120, vx: (Math.random() - .5) * 60, vy: 0, held: null, cool: new Map(), shooter: null, from3: false, rot: 0, spin: 0, shot: null };
+    heckle = null;
+    teams.forEach(t => { t.charging = false; t.charge = 0; });
+  }
+
+  const len = () => BASE_LEN; // players are always the same height
+  const top = p => ({ x: p.x + Math.sin(p.ang) * len(), y: p.y - Math.cos(p.ang) * len() });
+  const facing = p => p.team === 0 ? 1 : -1;
+  // Shoulder sits on the jersey; arm length changes with the round's mode
+  function shoulder(p) {
+    const L = len() * .66, f = facing(p) * 1;
+    return { x: p.x + Math.sin(p.ang) * L + Math.cos(p.ang) * f, y: p.y - Math.cos(p.ang) * L + Math.sin(p.ang) * f };
+  }
+  // Hands: raised overhead when jumping or shooting, resting at the side otherwise
+  function hand(p) {
+    const s = shoulder(p), A = ARM * (mode.arm || 1), f = facing(p), sa = Math.sin(p.ang), ca = Math.cos(p.ang);
+    const ux = s.x + sa * A, uy = s.y - ca * A;                          // straight up
+    const rx = s.x - sa * A * .92 + ca * f * A * .35, ry = s.y + ca * A * .92 + sa * f * A * .35; // hanging down, a bit forward
+    return { x: rx + (ux - rx) * p.raise, y: Math.min(FLOOR - 3, ry + (uy - ry) * p.raise) }; // long arms can drag on the floor
+  }
+
+  function startMatch() {
+    score = [0, 0]; round = 0; lastMode = null; wakeAudio();
+    updateHUD(); overlay.hidden = true; pauseBtn.textContent = "Pause";
+    nextRound(); run();
+  }
+  function run() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }
+
+  function nextRound() {
+    round++;
+    const pool = MODES.filter(m => m !== lastMode); // random, never the same twice in a row
+    mode = pool[Math.floor(Math.random() * pool.length)];
+    lastMode = mode;
+    $("modeName").textContent = mode.name;
+    setup();
+    intro = 2.6; state = "intro";
+  }
+
+  function updateHUD() { $("s1").textContent = score[0]; $("s2").textContent = score[1]; }
+
+  function scored(team, pts) {
+    score[team] += pts; updateHUD();
+    flash = { text: `${team === 0 ? "PINK" : "BLUE"} +${pts}`, color: team === 0 ? PINK : BLUE, t: 1.4 };
+    if (score[team] >= WIN) {
+      state = "over"; $("modeName").textContent = "Match over";
+      ovTitle.textContent = `${team === 0 ? "Pink" : "Blue"} team wins!`;
+      ovText.textContent = `Final score ${score[0]} to ${score[1]}. Press Space or the button for a rematch.`;
+      startBtn.textContent = "Rematch"; overlay.hidden = false; draw();
+    } else state = "scored";
+  }
+
+  // ----- Input -----
+  function press(team) {
+    const t = teams[team];
+    if (t.down) return;
+    t.down = true;
+    if (state !== "play") return;
+    for (const p of players) if (p.team === team && p.ground) {
+      p.vy = -680; p.vx = Math.sin(p.ang) * 340; p.ground = false; // leap the way you lean
+    }
+    if (ball.held && ball.held.team === team) { t.charging = true; t.charge = 0; }
+  }
+  function release(team) {
+    const t = teams[team];
+    t.down = false;
+    if (t.charging && state === "play" && ball.held && ball.held.team === team) shoot(ball.held, t);
+    t.charging = false;
+  }
+
+  // Where the green zone sits on the meter (0..1): further shots need a fuller meter
+  const sweet = p => .38 + .42 * Math.min(1, Math.abs(HOOPS[p.team].x - p.x) / 560);
+  const METER_TIME = .7; // seconds for the meter to fill (smaller = faster)
+  const meter = c => { const k = (c / METER_TIME) % 2; return k < 1 ? k : 2 - k; }; // fills, then drains
+
+  // ----- Crowd heckles for missed shots (add your own!) -----
+  // {team} becomes Pink or Blue
+  const HECKLES = [
+    "My grandma shoots better than that!",
+    "The hoop is THAT way!",
+    "Brick! Somebody build a house!",
+    "Was that a pass to the floor?",
+    "Did you even look at the hoop?",
+    "That ball needs a map!",
+    "I've seen better shots from a goldfish!",
+    "Come on, {team}! My cat could make that!",
+    "Nice shot... for the other team!",
+    "Is the ball allergic to the net?",
+    "{team}, you're making me sleepy!",
+    "Air ball! Air ball!",
+    "Did you practise with your eyes closed?",
+    "Even the backboard is embarrassed!",
+    "Somebody get {team} some glasses!",
+    "I want my ticket money back!"
+  ];
+  function missed(team) {
+    let line = HECKLES[Math.floor(Math.random() * HECKLES.length)];
+    if (heckle && heckle.line === line) line = HECKLES[(HECKLES.indexOf(line) + 1) % HECKLES.length];
+    heckle = { line, text: line.replace("{team}", team === 0 ? "Pink" : "Blue"), x: 110 + Math.random() * (W - 220), y: 270 + Math.random() * 90, t: 2.6 };
+  }
+
+  function shoot(p, t) {
+    const hoop = HOOPS[p.team], g = 900 * mode.grav;
+    const sx = ball.x, sy = ball.y;
+    const X = hoop.x - sx, Yup = sy - (hoop.y - 4);
+    let a = 1.0, v2 = 0;
+    // pick the lowest angle where the ball is already coming down when it reaches the hoop
+    for (const tryA of [0.95, 1.05, 1.15, 1.25, 1.35, 1.45]) {
+      const d = Math.abs(X) * Math.tan(tryA) - Yup;
+      if (d > Math.max(8, Yup * 1.6)) { a = tryA; v2 = g * X * X / (2 * Math.cos(tryA) ** 2 * d); break; }
+    }
+    if (!v2) { a = 1.45; v2 = 2 * g * Math.max(40, Yup + 40); }
+    const err = meter(t.charge) - sweet(p);
+    const perfect = Math.abs(err) < .07;
+    const v = Math.sqrt(v2) * (perfect ? 1 : 1 + err * .45);
+    ball.vx = Math.cos(a) * v * Math.sign(X || 1);
+    ball.vy = -Math.sin(a) * v;
+    ball.held = null; ball.shooter = p.team; ball.from3 = Math.abs(X) > THREE; ball.swish = perfect;
+    ball.shot = p.team; ball.spin = -Math.sign(X || 1) * 14; // backspin
+    for (const q of players) if (q.team === p.team) ball.cool.set(q, .45);
+    flash = { text: perfect ? "PERFECT!" : err < 0 ? "TOO EARLY" : "TOO LATE", color: perfect ? GREEN : "#cfd2e6", t: .8, small: true };
+  }
+
+  // ----- Physics -----
+  // closest points between two line segments (used for solid player bodies)
+  function closest(A, B) {
+    const ux = A.x2 - A.x1, uy = A.y2 - A.y1, vx = B.x2 - B.x1, vy = B.y2 - B.y1, wx = A.x1 - B.x1, wy = A.y1 - B.y1;
+    const a = ux * ux + uy * uy, b = ux * vx + uy * vy, c = vx * vx + vy * vy, d = ux * wx + uy * wy, e = vx * wx + vy * wy;
+    const D = a * c - b * b;
+    let sN, sD = D, tN, tD = D;
+    if (D < 1e-6) { sN = 0; sD = 1; tN = e; tD = c; }
+    else { sN = b * e - c * d; tN = a * e - b * d; if (sN < 0) { sN = 0; tN = e; tD = c; } else if (sN > sD) { sN = sD; tN = e + b; tD = c; } }
+    if (tN < 0) { tN = 0; sN = Math.min(Math.max(-d, 0), a); sD = a; }
+    else if (tN > tD) { tN = tD; sN = Math.min(Math.max(b - d, 0), a); sD = a; }
+    const sc = sD ? sN / sD : 0, tc = tD ? tN / tD : 0;
+    return { ax: A.x1 + ux * sc, ay: A.y1 + uy * sc, bx: B.x1 + vx * tc, by: B.y1 + vy * tc };
+  }
+
+  function updatePlayers(dt) {
+    for (const p of players) {
+      p.phase += dt * 2.7;
+      p.ang = Math.sin(p.phase) * .7;
+      if (!p.ground) {
+        p.vy += PGRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.y >= FLOOR) { p.y = FLOOR; p.vy = 0; p.vx = 0; p.ground = true; }
+      }
+      const up = !p.ground || (ball && ball.held === p && teams[p.team].charging);
+      p.raise += ((up ? 1 : 0) - p.raise) * Math.min(1, dt * 14);
+    }
+    // Players are solid: each body is a capsule from the feet to the top of the head, leaning with the wobble.
+    // Any two capsules that touch are pushed apart, so nobody can ever pass through anybody.
+    const R = 12; // half the body's thickness
+    const seg = p => ({ x1: p.x, y1: p.y - 4, x2: p.x + Math.sin(p.ang) * len() * .95, y2: p.y - Math.cos(p.ang) * len() * .95 });
+    for (let pass = 0; pass < 6; pass++) {
+      for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
+        const a = players[i], b = players[j], c = closest(seg(a), seg(b));
+        const dx = c.bx - c.ax, dy = c.by - c.ay, d = Math.hypot(dx, dy);
+        if (d >= R * 2) continue;
+        const over = R * 2 - d;
+        let dir = Math.sign(dx) || Math.sign(b.x - a.x) || (a.team === 0 ? 1 : -1);
+        if (Math.abs(dy) > Math.abs(dx) && (!a.ground || !b.ground)) {
+          // one is landing on the other: the higher one slides off sideways instead of sinking in
+          const top = c.ay < c.by ? a : b, bottom = top === a ? b : a;
+          if (!top.ground) {
+            top.y -= over; if (top.vy > 0) top.vy = -top.vy * .2;
+            const side = Math.sign(top.x - bottom.x) || (top.team === 0 ? -1 : 1);
+            top.x += side * over; top.vx = side * Math.max(Math.abs(top.vx), 120);
+            continue;
+          }
+        }
+        // side by side: push both apart, more for the one in the air
+        const wa = a.ground && !b.ground ? .25 : !a.ground && b.ground ? .75 : .5;
+        a.x -= dir * over * wa; b.x += dir * over * (1 - wa);
+        if (a.vx * dir > 0) a.vx *= -.3;
+        if (b.vx * dir < 0) b.vx *= -.3;
+      }
+      for (const p of players) {
+        if (p.x < 20) { p.x = 20; p.vx = Math.abs(p.vx) * .3; }
+        if (p.x > W - 20) { p.x = W - 20; p.vx = -Math.abs(p.vx) * .3; }
+      }
+    }
+  }
+
+  function bounceCircle(cx, cy, r) {
+    const dx = ball.x - cx, dy = ball.y - cy, d = Math.hypot(dx, dy);
+    if (d < r + BALL_R && d > 0) {
+      const nx = dx / d, ny = dy / d, dot = ball.vx * nx + ball.vy * ny;
+      if (dot < 0) { ball.vx -= 1.75 * dot * nx; ball.vy -= 1.75 * dot * ny; }
+      ball.x = cx + nx * (r + BALL_R); ball.y = cy + ny * (r + BALL_R);
+    }
+  }
+
+  function updateBall(dt) {
+    for (const [p, c] of ball.cool) { if (c - dt <= 0) ball.cool.delete(p); else ball.cool.set(p, c - dt); }
+    if (ball.held) {
+      const hp = ball.held, h = hand(hp), r = hp.raise;
+      ball.x = h.x + (facing(hp) * BALL_R * (1 - r) + Math.sin(hp.ang) * BALL_R * r); ball.y = Math.min(FLOOR - BALL_R - 1, h.y - BALL_R * r);
+      // Steal: an opponent's hands touching the ball knocks it loose
+      for (const p of players) if (p.team !== ball.held.team && !ball.cool.has(p)) {
+        const q = hand(p);
+        if (Math.hypot(q.x - ball.x, q.y - ball.y) < BALL_R + 14) {
+          ball.cool.set(ball.held, .6); teams[ball.held.team].charging = false;
+          ball.held = null; ball.shooter = null;
+          ball.vx = (Math.random() - .5) * 400; ball.vy = -320; ball.spin = (Math.random() - .5) * 30;
+          break;
+        }
+      }
+      return;
+    }
+    const steps = Math.max(1, Math.ceil(Math.hypot(ball.vx, ball.vy) * dt / 5)), h = dt / steps;
+    for (let s = 0; s < steps; s++) {
+      const py = ball.y;
+      ball.vy += 900 * mode.grav * h;
+      ball.x += ball.vx * h; ball.y += ball.vy * h;
+      // floor, walls, ceiling
+      if (ball.y > FLOOR - BALL_R) { ball.y = FLOOR - BALL_R; ball.vy = -Math.abs(ball.vy) * mode.bounce; ball.vx *= .9; ball.swish = false; ball.spin = ball.vx / BALL_R; if (ball.shot != null) { missed(ball.shot); ball.shot = null; } if (Math.abs(ball.vy) < 40) ball.vy = 0; }
+      if (ball.y < BALL_R) { ball.y = BALL_R; ball.vy = Math.abs(ball.vy) * .6; }
+      if (ball.x < BALL_R) { ball.x = BALL_R; ball.vx = Math.abs(ball.vx) * .7; }
+      if (ball.x > W - BALL_R) { ball.x = W - BALL_R; ball.vx = -Math.abs(ball.vx) * .7; }
+      for (const [team, hp] of HOOPS.entries()) {
+        // backboard (a thin box)
+        const bx1 = hp.board - 4, bx2 = hp.board + 4, by1 = hp.y - 78, by2 = hp.y + 14;
+        if (ball.x + BALL_R > bx1 && ball.x - BALL_R < bx2 && ball.y + BALL_R > by1 && ball.y - BALL_R < by2) {
+          const pushL = ball.x + BALL_R - bx1, pushR = bx2 - (ball.x - BALL_R), pushT = ball.y + BALL_R - by1;
+          const m = Math.min(pushL, pushR, pushT);
+          if (m === pushT) { ball.y = by1 - BALL_R; ball.vy = -Math.abs(ball.vy) * .5; ball.vx = hp.board > W / 2 ? -140 : 140; } // roll off the top, back into play
+          else if (m === pushL) { ball.x = bx1 - BALL_R; ball.vx = -Math.abs(ball.vx) * .6; }
+          else { ball.x = bx2 + BALL_R; ball.vx = Math.abs(ball.vx) * .6; }
+        }
+        // rim ends
+        if (!ball.swish) { bounceCircle(hp.x - RIM, hp.y, 3); bounceCircle(hp.x + RIM, hp.y, 3); } // perfect shots are clean swishes
+        // basket: the ball drops down through the rim
+        if (py < hp.y && ball.y >= hp.y && ball.vy > 0 && Math.abs(ball.x - hp.x) < RIM - 3) {
+          const pts = ball.shooter === team && ball.from3 ? 3 : 2;
+          ball.shot = null; hp.sw = .7; swishSound();
+          scored(team, pts);
+          ball.vx *= .2;
+          return;
+        }
+      }
+    }
+    // pick up: any player whose body or hands touch the loose ball
+    for (const p of players) {
+      if (ball.cool.has(p)) continue;
+      const q = top(p);
+      const t = Math.max(0, Math.min(1, ((ball.x - p.x) * (q.x - p.x) + (ball.y - p.y) * (q.y - p.y)) / (len() ** 2)));
+      const cx = p.x + (q.x - p.x) * t, cy = p.y + (q.y - p.y) * t;
+      const hd = hand(p);
+      if (Math.hypot(ball.x - cx, ball.y - cy) < BALL_R + 10 || Math.hypot(ball.x - hd.x, ball.y - hd.y) < BALL_R + 8) {
+        if (ball.shot != null) { missed(ball.shot); ball.shot = null; }
+        ball.held = p; ball.shooter = null; ball.swish = false; ball.vx = ball.vy = 0; ball.spin = 0;
+        if (teams[p.team].down) { teams[p.team].charging = true; teams[p.team].charge = 0; }
+        break;
+      }
+    }
+  }
+
+  function update(dt) {
+    clock += dt;
+    for (const hp of HOOPS) hp.sw = Math.max(0, (hp.sw || 0) - dt);
+    if (heckle && (heckle.t -= dt) <= 0) heckle = null;
+    if (ball) { if (!ball.held) ball.rot += ball.spin * dt; else ball.spin = 0; }
+    if (flash && (flash.t -= dt) <= 0) {
+      flash = null;
+      if (state === "scored") { nextRound(); return; }
+    }
+    updatePlayers(dt);
+    if (state === "intro") { intro -= dt; if (intro <= 0) state = "play"; return; }
+    if (state === "scored") { updateBallFree(dt); return; }
+    teams.forEach(t => { if (t.charging) t.charge += dt; });
+    updateBall(dt);
+  }
+  // after a basket the ball just falls out of the net
+  function updateBallFree(dt) {
+    ball.vy += 900 * mode.grav * dt; ball.y += ball.vy * dt; ball.x += ball.vx * dt;
+    if (ball.y > FLOOR - BALL_R) { ball.y = FLOOR - BALL_R; ball.vy = -Math.abs(ball.vy) * mode.bounce; }
+  }
+
+  // ----- Drawing -----
+  // The arena (drawn once, then reused): roof truss, spotlights, hanging scoreboard, banners,
+  // two tiers of fans, LED boards and a polished wood floor with painted lines
+  const bg = document.createElement("canvas");
+  function paintGym() {
+    bg.width = W * 2; bg.height = H * 2;
+    const g = bg.getContext("2d");
+    if (!g) return;
+    g.setTransform(2, 0, 0, 2, 0, 0);
+    let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const pickR = a => a[Math.floor(rnd() * a.length)];
+
+    // back wall
+    const wall = g.createLinearGradient(0, 0, 0, FLOOR);
+    wall.addColorStop(0, "#0c0e1f"); wall.addColorStop(.45, "#1a1e3a"); wall.addColorStop(1, "#2a3058");
+    g.fillStyle = wall; g.fillRect(0, 0, W, FLOOR);
+
+    // roof truss
+    g.strokeStyle = "#2f3558"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, 6); g.lineTo(W, 6); g.moveTo(0, 26); g.lineTo(W, 26); g.stroke();
+    g.lineWidth = 2; g.beginPath();
+    for (let x = 0; x < W; x += 30) { g.moveTo(x, 6); g.lineTo(x + 15, 26); g.lineTo(x + 30, 6); }
+    g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 5); g.lineTo(W, 5); g.stroke();
+
+    // spotlights: lamps on the truss with soft glowing cones
+    for (const x of [70, 200, 520, 650]) {
+      const cone = g.createLinearGradient(0, 28, 0, 330);
+      cone.addColorStop(0, "rgba(255,240,200,.16)"); cone.addColorStop(1, "rgba(255,240,200,0)");
+      g.fillStyle = cone; g.beginPath(); g.moveTo(x - 8, 30); g.lineTo(x + 8, 30); g.lineTo(x + 90, 330); g.lineTo(x - 90, 330); g.fill();
+      g.fillStyle = "#3a4068"; g.fillRect(x - 11, 22, 22, 9);
+      const lamp = g.createRadialGradient(x, 32, 1, x, 32, 18);
+      lamp.addColorStop(0, "rgba(255,250,225,1)"); lamp.addColorStop(1, "rgba(255,250,225,0)");
+      g.fillStyle = lamp; g.beginPath(); g.arc(x, 32, 18, 0, Math.PI * 2); g.fill();
+    }
+
+    // championship banners with stars
+    const star = (cx, cy, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill(); };
+    [[148, PINK, "#7a1f45"], [200, "#ffd23f", "#8a6a00"], [520, GREEN, "#11684a"], [572, BLUE, "#1d4f86"]].forEach(([x, c, d]) => {
+      const bw = 40, top = 26, bh = 70;
+      const grad = g.createLinearGradient(x - bw / 2, 0, x + bw / 2, 0);
+      grad.addColorStop(0, c); grad.addColorStop(1, d);
+      g.fillStyle = grad; g.beginPath(); g.moveTo(x - bw / 2, top); g.lineTo(x + bw / 2, top); g.lineTo(x + bw / 2, top + bh); g.lineTo(x, top + bh + 12); g.lineTo(x - bw / 2, top + bh); g.closePath(); g.fill();
+      g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(x - bw / 2, top + 4, bw, 3); g.fillRect(x - bw / 2, top + bh - 7, bw, 3);
+      star(x, top + 26, 9);
+      g.fillRect(x - 12, top + 44, 24, 3); g.fillRect(x - 8, top + 51, 16, 3);
+      g.fillStyle = "#c9ccd9"; g.fillRect(x - bw / 2 - 2, top - 2, bw + 4, 3);
+    });
+
+    // hanging scoreboard (the score is printed on its screen each frame)
+    g.strokeStyle = "#4a507a"; g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2 - 80, 26); g.lineTo(W / 2 - 80, 6); g.moveTo(W / 2 + 80, 26); g.lineTo(W / 2 + 80, 6); g.stroke();
+    const sbx = W / 2 - 112, sby = 10, sbw = 224, sbh = 74;
+    g.fillStyle = "#3a4068"; g.fillRect(sbx - 3, sby - 3, sbw + 6, sbh + 6);
+    g.fillStyle = "#07080f"; g.fillRect(sbx, sby, sbw, sbh);
+    g.fillStyle = PINK; g.fillRect(sbx, sby, 6, sbh); g.fillStyle = BLUE; g.fillRect(sbx + sbw - 6, sby, 6, sbh);
+    g.fillStyle = "rgba(255,255,255,.05)"; for (let y = sby + 2; y < sby + sbh; y += 3) g.fillRect(sbx + 6, y, sbw - 12, 1); // LED rows
+    g.fillStyle = "#ffd23f"; for (let x = sbx + 14; x < sbx + sbw - 10; x += 12) g.fillRect(x, sby + sbh + 3, 4, 2);
+
+    // people in the stands
+    const SHIRT = [PINK, BLUE, "#ffd23f", GREEN, "#c8a2ff", "#ffffff", "#ff9a3c", PINK, BLUE];
+    const SKN = ["#f6d2b3", "#e0ac84", "#c68c5e", "#b97a4e", "#8a5634", "#6b4128"];
+    const HR = ["#16110d", "#2a1d14", "#4a2f1c", "#8a4b22", "#e8c36a", "#b7b7c2"];
+    function fan(x, y, sc, dim) {
+      const shirt = pickR(SHIRT), skin = pickR(SKN), hair = pickR(HR), cheer = rnd() < .28, finger = rnd() < .08;
+      g.globalAlpha = dim;
+      g.fillStyle = skin;
+      if (cheer) { g.fillRect(x - 7 * sc, y - 14 * sc, 2.5 * sc, 12 * sc); g.fillRect(x + 4.5 * sc, y - 14 * sc, 2.5 * sc, 12 * sc); }
+      g.fillStyle = shirt; g.beginPath(); g.moveTo(x - 7 * sc, y + 10 * sc); g.lineTo(x - 5.5 * sc, y); g.lineTo(x + 5.5 * sc, y); g.lineTo(x + 7 * sc, y + 10 * sc); g.fill();
+      g.fillStyle = skin; g.fillRect(x - 3.5 * sc, y - 8 * sc, 7 * sc, 8 * sc);
+      g.fillStyle = hair; g.fillRect(x - 3.8 * sc, y - 9 * sc, 7.6 * sc, 3 * sc);
+      if (finger) { g.fillStyle = rnd() < .5 ? PINK : BLUE; g.fillRect(x + 4 * sc, y - 18 * sc, 4 * sc, 10 * sc); g.fillRect(x + 5 * sc, y - 22 * sc, 2 * sc, 5 * sc); }
+      g.globalAlpha = 1;
+    }
+    // upper tier, far away and dim
+    for (let r = 0; r < 3; r++) {
+      const y = 112 + r * 22;
+      g.fillStyle = "#1c2040"; g.fillRect(0, y + 6, W, 16);
+      for (let x = 6 + (r % 2) * 6; x < W; x += 12) if (rnd() > .15) fan(x, y, .55, .45);
+    }
+    // railing and LED ribbon between the tiers
+    g.fillStyle = "#3a4068"; g.fillRect(0, 178, W, 3);
+    const rib = g.createLinearGradient(0, 182, 0, 200);
+    rib.addColorStop(0, "#0b0c1c"); rib.addColorStop(1, "#151832");
+    g.fillStyle = rib; g.fillRect(0, 182, W, 18);
+    g.font = "9px 'Press Start 2P', monospace"; g.textBaseline = "middle"; g.textAlign = "left";
+    for (let x = 6, i = 0; x < W; x += 150, i++) {
+      g.fillStyle = [PINK, "#ffffff", BLUE, "#ffd23f"][i % 4]; g.fillText(["GO PINK!", "TIM'S GAMES", "GO BLUE!", "WOBBLE HOOPS"][i % 4], x, 192);
+    }
+    g.fillStyle = "#3a4068"; g.fillRect(0, 200, W, 3);
+    // lower tier: bigger, closer fans on stepped seats
+    for (let r = 0; r < 5; r++) {
+      const y = 222 + r * 34;
+      for (let x = 10 + (r % 2) * 10; x < W; x += 20) if (rnd() > .12) fan(x, y, .95 + r * .05, .62 + r * .06);
+      const step = g.createLinearGradient(0, y + 14, 0, y + 34);
+      step.addColorStop(0, "#4a5180"); step.addColorStop(1, "#2a2f52");
+      g.fillStyle = step; g.fillRect(0, y + 14, W, 20);
+      g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(0, y + 14, W, 2);
+    }
+
+    // courtside LED boards
+    const led = g.createLinearGradient(0, FLOOR - 26, 0, FLOOR);
+    led.addColorStop(0, "#1b2fbf"); led.addColorStop(1, "#0e1a78");
+    g.fillStyle = led; g.fillRect(0, FLOOR - 26, W, 26);
+    g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(0, FLOOR - 26, W, 2);
+    g.font = "10px 'Press Start 2P', monospace"; g.textAlign = "center";
+    [["TIM'S GAMES", "#ffffff"], ["WOBBLE HOOPS", "#ffd23f"], ["TIM'S GAMES", "#ffffff"]].forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, W * (i + 1) / 4, FLOOR - 12); });
+    g.fillStyle = "rgba(255,255,255,.08)"; for (let x = 0; x < W; x += 3) g.fillRect(x, FLOOR - 24, 1, 22);
+
+    // wood floor, seen at a low angle
+    const wood = g.createLinearGradient(0, FLOOR, 0, H);
+    wood.addColorStop(0, "#e2a865"); wood.addColorStop(1, "#a96d36");
+    g.fillStyle = wood; g.fillRect(0, FLOOR, W, H - FLOOR);
+    for (let i = 1; i < 7; i++) {
+      const y = FLOOR + (i / 7) ** 1.4 * (H - FLOOR);
+      g.fillStyle = "rgba(90,45,10,.25)"; g.fillRect(0, y, W, 1);
+      for (let x = rnd() * 80; x < W; x += 70 + rnd() * 50) g.fillRect(x, y - (H - FLOOR) / 7, 1, (H - FLOOR) / 7); // plank joints
+    }
+    const shine = g.createLinearGradient(0, FLOOR, 0, FLOOR + 14);
+    shine.addColorStop(0, "rgba(255,255,255,.28)"); shine.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = shine; g.fillRect(0, FLOOR, W, 14);
+    // painted keys under each hoop, center circle and three-point arcs
+    HOOPS.forEach((hp, i) => {
+      const right = hp.x > W / 2, x0 = right ? W - 190 : 0;
+      g.fillStyle = i === 0 ? "rgba(255,79,139,.35)" : "rgba(60,140,255,.45)";
+      g.beginPath(); g.moveTo(x0 + (right ? 14 : 0), FLOOR + 2); g.lineTo(x0 + 190 - (right ? 0 : 14), FLOOR + 2); g.lineTo(x0 + 190 + (right ? 0 : 0), H); g.lineTo(x0, H); g.fill();
+      g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(hp.x, FLOOR + 22, THREE, 18, 0, right ? Math.PI - .9 : -.9, right ? Math.PI + .9 : .9, false); g.stroke(); // three-point line
+    });
+    g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(W / 2, FLOOR + 1); g.lineTo(W / 2, H); g.stroke();
+    g.beginPath(); g.ellipse(W / 2, FLOOR + 22, 56, 13, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "rgba(43,75,242,.35)"; g.beginPath(); g.ellipse(W / 2, FLOOR + 22, 30, 7, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(0, FLOOR, W, 2);
+
+    // hoop stands (behind everything): padded base, curved arm, glass backboard with a target square
+    HOOPS.forEach((hp, i) => {
+      const s = hp.x > W / 2 ? 1 : -1, bx = hp.board, baseX = bx + s * 26;
+      // arm
+      g.strokeStyle = "#565d8a"; g.lineWidth = 9; g.lineCap = "butt";
+      g.beginPath(); g.moveTo(baseX, FLOOR - 40); g.lineTo(baseX, hp.y + 30); g.quadraticCurveTo(baseX, hp.y - 30, bx + s * 4, hp.y - 30); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(baseX - s * 3, FLOOR - 40); g.lineTo(baseX - s * 3, hp.y + 30); g.stroke();
+      // padded base
+      const pad = g.createLinearGradient(0, FLOOR - 46, 0, FLOOR);
+      pad.addColorStop(0, i === 0 ? PINK : BLUE); pad.addColorStop(1, i === 0 ? "#a62656" : "#2f6fb0");
+      g.fillStyle = pad; g.fillRect(Math.min(baseX - 16, baseX + 16 * s) , FLOOR - 46, 32 + 10, 46);
+      g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(Math.min(baseX - 16, baseX + 16 * s), FLOOR - 46, 42, 3);
+      // glass backboard, turned toward us: a framed glass panel with a shooter's square and a padded bottom edge
+      const fx = bx - s * 4, top = hp.y - 84, bot = hp.y + 16, depth = 40 * s, slant = 12;
+      const corner = (u, v) => [fx + depth * u, top + (bot - top) * v - slant * u]; // u: 0 court side to 1 far side, v: 0 top to 1 bottom
+      const quad = (u0, v0, u1, v1) => { g.beginPath(); g.moveTo(...corner(u0, v0)); g.lineTo(...corner(u1, v0)); g.lineTo(...corner(u1, v1)); g.lineTo(...corner(u0, v1)); g.closePath(); };
+      // mounting bracket behind the glass
+      g.fillStyle = "#3d4366"; quad(.3, .2, .7, .8); g.fill();
+      // glass
+      const glass = g.createLinearGradient(fx, top, fx + depth, bot);
+      glass.addColorStop(0, "rgba(225,238,255,.42)"); glass.addColorStop(1, "rgba(150,185,235,.18)");
+      g.fillStyle = glass; quad(0, 0, 1, 1); g.fill();
+      // glare streaks
+      g.fillStyle = "rgba(255,255,255,.28)";
+      g.beginPath(); g.moveTo(...corner(.12, .06)); g.lineTo(...corner(.32, .06)); g.lineTo(...corner(.12, .5)); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(...corner(.42, .06)); g.lineTo(...corner(.5, .06)); g.lineTo(...corner(.12, .72)); g.lineTo(...corner(.12, .62)); g.closePath(); g.fill();
+      // frame
+      g.strokeStyle = "#ffffff"; g.lineWidth = 4; g.lineJoin = "round"; quad(0, 0, 1, 1); g.stroke();
+      g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1; quad(.04, .04, .96, .96); g.stroke();
+      // shooter's square above the rim
+      g.strokeStyle = "#ff6a2b"; g.lineWidth = 3; quad(.28, .58, .72, .9); g.stroke();
+      // padded bottom edge in the team colour
+      g.strokeStyle = i === 0 ? PINK : BLUE; g.lineWidth = 6; g.lineCap = "butt";
+      g.beginPath(); g.moveTo(...corner(0, 1)); g.lineTo(...corner(1, 1)); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(...corner(0, 1)); g.lineTo(...corner(1, 1)); g.stroke();
+      // court-side edge, where the ball bounces
+      g.strokeStyle = "#e9ebf5"; g.lineWidth = 5; g.beginPath(); g.moveTo(fx, top); g.lineTo(fx, bot); g.stroke();
+      // rim bracket
+      g.fillStyle = "#8e94b8"; g.fillRect(Math.min(fx, hp.x + s * RIM), hp.y - 2, Math.abs(fx - (hp.x + s * RIM)), 5);
+    });
+  }
+  paintGym();
+  function draw() {
+    // arena background (drawn once, then reused)
+    ctx.drawImage(bg, 0, 0, W, H);
+    // back half of each rim (the ball passes in front of it)
+    HOOPS.forEach(hp => {
+      ctx.strokeStyle = "#c2551a"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(hp.x, hp.y, RIM + 2, 4, 0, Math.PI, Math.PI * 2); ctx.stroke();
+    });
+
+    // big score
+    ctx.font = "26px 'Press Start 2P', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillStyle = PINK; ctx.fillText(score[0], W / 2 - 60, 22);
+    ctx.fillStyle = BLUE; ctx.fillText(score[1], W / 2 + 60, 22);
+    ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.font = "9px 'Press Start 2P', monospace"; ctx.fillText(`FIRST TO ${WIN}`, W / 2, 64);
+    ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.font = "18px 'Press Start 2P', monospace"; ctx.fillText(":", W / 2, 26);
+
+    // players: blocky builds, drawn tilted around their feet so shoes, legs, body and head all wobble together
+    const DARK = ["#c93a6c", "#3f8fd6"];
+    for (const p of players) {
+      const q = hand(p), col = p.team === 0 ? PINK : BLUE, L = len(), f = facing(p), SKIN = p.skin;
+      ctx.fillStyle = "rgba(0,0,0,.25)";
+      ctx.beginPath(); ctx.ellipse(p.x, FLOOR + 3, 18, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang);
+      // side-on to the court, facing the hoop this team shoots at (f = 1 faces right, -1 faces left)
+      const X = (x, w) => f > 0 ? x : -x - w; // mirror a block for players facing left
+      // legs: the far leg is a shade darker and a step behind
+      ctx.fillStyle = SKIN; ctx.fillRect(X(-7, 10), -L * .4, 10, L * .4 - 6);
+      ctx.fillStyle = "rgba(0,0,0,.15)"; ctx.fillRect(X(-7, 10), -L * .4, 10, L * .4 - 6);
+      ctx.fillStyle = SKIN; ctx.fillRect(X(-3, 10), -L * .4, 10, L * .4 - 6);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(X(-7, 10), -6 - L * .1, 10, L * .1); ctx.fillRect(X(-3, 10), -6 - L * .1, 10, L * .1);
+      ctx.fillStyle = DARK[p.team]; ctx.fillRect(X(-3, 10), -6 - L * .1, 10, 2);
+      // shoes point toward the hoop and tilt with the player
+      ctx.fillStyle = "#c9ccd9"; ctx.fillRect(X(-8, 17), -7, 17, 7);
+      ctx.fillStyle = "#e9ebf5"; ctx.fillRect(X(-4, 18), -7, 18, 7);
+      ctx.fillStyle = "#3a3f5c"; ctx.fillRect(X(-8, 22), -2, 22, 2);
+      // shorts
+      ctx.fillStyle = DARK[p.team]; ctx.fillRect(-11, -L * .51, 22, L * .14);
+      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(X(-5, 3), -L * .51, 3, L * .14);
+      // jersey seen from the side
+      ctx.fillStyle = col; ctx.fillRect(-11, -L * .73, 22, L * .25);
+      ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(X(-11, 4), -L * .73, 4, L * .25); // back is in shade
+      ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(-11, -L * .49, 22, 2);
+      // neck
+      ctx.fillStyle = SKIN; ctx.fillRect(X(-4, 9), -L * .78, 9, L * .07);
+      ctx.restore();
+      // arm: a thick block from the shoulder to the hand
+      const sh = shoulder(p);
+      ctx.lineCap = "square"; ctx.strokeStyle = SKIN; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+      ctx.lineCap = "butt"; ctx.strokeStyle = col; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(sh.x + (q.x - sh.x) * .18, sh.y + (q.y - sh.y) * .18); ctx.stroke(); // jersey shoulder
+      // head: a square block with hair and a face
+      const hr = 12, hy = -L * .84;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang);
+      ctx.fillStyle = p.hair;
+      const blob = (x, y, rx, ry, a0 = 0, a1 = Math.PI * 2) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, a0, a1); ctx.fill(); };
+      if (p.style === "afro") { blob(-f * 2, hy - hr * .45, hr * 1.2, hr * 1.1); for (let i = 0; i < 7; i++) { const a = Math.PI * (.95 + i * .19); blob(-f * 2 + Math.cos(a) * hr * 1.15, hy - hr * .45 + Math.sin(a) * hr * 1.05, hr * .42, hr * .42); } }
+      if (p.style === "bun") blob(-f * hr * .85, hy - hr * 1.05, hr * .42, hr * .42);
+      if (p.style === "long") blob(-f * hr * .5, hy + hr * .25, hr * .62, hr * 1.3);
+      // head shape: rounded back of the skull, flat face, a jaw and a chin that juts toward the hoop
+      ctx.fillStyle = SKIN; ctx.beginPath();
+      const P = (x, y) => [f * x, hy + y];
+      ctx.moveTo(...P(-hr + 5, -hr - 1));
+      ctx.lineTo(...P(hr - 3, -hr - 1)); ctx.quadraticCurveTo(...P(hr, -hr - 1), ...P(hr, -hr + 2));
+      ctx.lineTo(...P(hr, hr * .7)); ctx.lineTo(...P(hr + 1, hr * .85)); ctx.quadraticCurveTo(...P(hr + 1, hr + 2), ...P(hr - 3, hr + 2));
+      ctx.lineTo(...P(-hr * .15, hr + 2)); ctx.lineTo(...P(-hr * .55, hr * .55));
+      ctx.lineTo(...P(-hr - 1, hr * .35)); ctx.lineTo(...P(-hr - 1, -hr + 4)); ctx.quadraticCurveTo(...P(-hr - 1, -hr - 1), ...P(-hr + 5, -hr - 1));
+      ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.08)"; ctx.fillRect(f > 0 ? -hr : hr - 5, hy - hr + 4, 5, hr * 1.3); // shade on the back of the head
+      ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(f > 0 ? hr * .1 : -hr * .1 - 8, hy + hr * .95, 8, 2); // under the chin
+      ctx.fillStyle = p.hair;
+      if (p.style === "mohawk") blob(-f * 1, hy - hr + 1, hr * .8, hr * .6, Math.PI, Math.PI * 2);
+      if (p.style === "short" || p.style === "bun" || p.style === "long") { blob(-f * 1, hy - hr * .3, hr + 1.5, hr * .95, Math.PI, Math.PI * 2); blob(-f * hr * .55, hy - hr * .25, hr * .5, hr * .55); }
+      if (p.style === "spiky") { ctx.beginPath(); for (let i = -2; i <= 2; i++) { const x = i * hr * .42; ctx.moveTo(x - hr * .3, hy - hr + 3); ctx.lineTo(x - f * 2, hy - hr * 1.6); ctx.lineTo(x + hr * .3, hy - hr + 3); } ctx.fill(); blob(0, hy - hr * .55, hr + 1, hr * .55, Math.PI, Math.PI * 2); }
+      ctx.fillStyle = SKIN; ctx.fillRect(f > 0 ? hr : -hr - 4, hy - 1, 4, 5); // nose, pointing at the hoop
+      ctx.fillStyle = "rgba(0,0,0,.15)"; ctx.fillRect(-f * hr * .25 - 2, hy - 2, 4, 6); // ear
+      ctx.fillStyle = col; ctx.fillRect(-hr, hy - hr * .55, hr * 2, 3); // headband
+      // eye, eyebrow and mouth: focused when shooting, an "O" when flying
+      const ex = f * hr * .55, ey = hy - 2, focus = ball && ball.held === p && teams[p.team].charging;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(ex - 3, ey - 3, 6, 6);
+      ctx.fillStyle = "#15172b"; ctx.fillRect(ex - 1 + f, ey - 1.5, 3, 3);
+      ctx.fillStyle = p.hair; ctx.fillRect(ex - 4, ey - (focus ? 5 : 7), 8, 2);
+      ctx.fillStyle = "#7a3b2e";
+      const mx = f * hr * .6, my = hy + hr * .55;
+      if (!p.ground && !focus) ctx.fillRect(mx - 2, my - 2, 4, 4);
+      else if (focus) ctx.fillRect(mx - 3, my, 6, 2);
+      else { ctx.fillRect(mx - 3, my, 6, 2); ctx.fillRect(mx - 4, my - 2, 2, 2); ctx.fillRect(mx + 2, my - 2, 2, 2); }
+      ctx.restore();
+    }
+
+    // ball
+    if (ball) {
+      ctx.save(); ctx.translate(ball.x, ball.y); ctx.rotate(ball.rot);
+      ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#8a4a14"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-BALL_R, 0); ctx.lineTo(BALL_R, 0); ctx.moveTo(0, -BALL_R); ctx.lineTo(0, BALL_R); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-BALL_R * 1.25, 0, BALL_R * .85, -.75, .75); ctx.stroke();
+      ctx.beginPath(); ctx.arc(BALL_R * 1.25, 0, BALL_R * .85, Math.PI - .75, Math.PI + .75); ctx.stroke();
+      ctx.restore();
+      // soft light from above
+      const shade = ctx.createRadialGradient(ball.x - 3, ball.y - 4, 1, ball.x, ball.y, BALL_R);
+      shade.addColorStop(0, "rgba(255,255,255,.35)"); shade.addColorStop(.6, "rgba(255,255,255,0)"); shade.addColorStop(1, "rgba(0,0,0,.25)");
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // nets and the front half of each rim, drawn over the ball so it drops "inside" the net
+    HOOPS.forEach(hp => {
+      // the net stretches down and swings when the ball swishes through
+      const sw = hp.sw ? Math.sin((1 - hp.sw / .7) * Math.PI) : 0, sway = hp.sw ? Math.sin(hp.sw * 28) * 5 * sw : 0;
+      const depth = 32 + 16 * sw, botW = RIM * (.55 - .2 * sw), N = 10;
+      ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let r = 0; r < 4; r++) {
+        const t0 = r / 4, t1 = (r + 1) / 4;
+        const w0 = RIM + (botW - RIM) * t0, w1 = RIM + (botW - RIM) * t1;
+        const y0 = hp.y + depth * t0, y1 = hp.y + depth * t1;
+        for (let k = 0; k <= N; k++) {
+          const a0 = Math.PI * k / N, a1 = Math.PI * (k + (r % 2 ? -.5 : .5)) / N;
+          ctx.moveTo(hp.x + sway * t0 - Math.cos(a0) * w0, y0 + Math.sin(a0) * 3 * (1 - t0));
+          ctx.lineTo(hp.x + sway * t1 - Math.cos(a1) * w1, y1 + Math.sin(a1) * 2 * (1 - t1));
+        }
+      }
+      ctx.stroke();
+      ctx.strokeStyle = ORANGE; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.ellipse(hp.x, hp.y, RIM + 2, 4, 0, 0, Math.PI); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(hp.x, hp.y - 1, RIM + 1, 3, 0, Math.PI * .2, Math.PI * .5); ctx.stroke();
+    });
+
+    // shot meter above the shooter
+    if (ball && ball.held && teams[ball.held.team].charging && state === "play") {
+      const p = ball.held, t = teams[p.team], q = top(p);
+      const mw = 80, mh = 10, mx = Math.max(6, Math.min(W - mw - 6, q.x - mw / 2)), my = Math.max(6, q.y - 52);
+      const z = sweet(p);
+      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(mx - 2, my - 2, mw + 4, mh + 4);
+      ctx.fillStyle = "#3a3f5c"; ctx.fillRect(mx, my, mw, mh);
+      ctx.fillStyle = GREEN; ctx.fillRect(mx + (z - .07) * mw, my, .14 * mw, mh);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(mx + meter(t.charge) * mw - 2, my - 4, 4, mh + 8);
+    }
+
+    // crowd heckle bubble
+    if (heckle) {
+      ctx.font = "600 14px Rubik, sans-serif";
+      const tw = ctx.measureText(heckle.text).width || heckle.text.length * 7, bw = tw + 24, bh = 30;
+      const bx = Math.max(6, Math.min(W - bw - 6, heckle.x - bw / 2)), by = heckle.y - 44;
+      ctx.globalAlpha = Math.min(1, heckle.t * 3);
+      ctx.fillStyle = "#ffffff"; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 10); else ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(heckle.x - 6, by + bh - 1); ctx.lineTo(heckle.x + 6, by + bh - 1); ctx.lineTo(heckle.x, by + bh + 10); ctx.fill();
+      ctx.fillStyle = "#15172b"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(heckle.text, bx + bw / 2, by + bh / 2 + 1);
+      ctx.globalAlpha = 1;
+    }
+
+    // messages
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    if (flash) {
+      ctx.globalAlpha = Math.min(1, flash.t * 2);
+      ctx.fillStyle = flash.color; ctx.font = `${flash.small ? 14 : 30}px 'Press Start 2P', monospace`;
+      ctx.fillText(flash.text, W / 2, flash.small ? 100 : H / 2 - 40);
+      ctx.globalAlpha = 1;
+    }
+    if (state === "intro") {
+      ctx.fillStyle = "rgba(14,15,30,.8)"; ctx.fillRect(0, H / 2 - 104, W, 168);
+      ctx.fillStyle = "#cfd2e6"; ctx.font = "13px 'Press Start 2P', monospace"; ctx.fillText(`ROUND ${round}`, W / 2, H / 2 - 74);
+      ctx.fillStyle = "#ffd23f"; ctx.font = "28px 'Press Start 2P', monospace"; ctx.fillText(mode.name.toUpperCase(), W / 2, H / 2 - 34);
+      ctx.fillStyle = "#ffffff"; ctx.font = "17px Rubik, sans-serif"; ctx.fillText(mode.text, W / 2, H / 2 + 6);
+      ctx.fillStyle = "#cfd2e6"; ctx.font = "13px 'Press Start 2P', monospace"; ctx.fillText(`Tip off in ${Math.ceil(intro)}`, W / 2, H / 2 + 40);
+    }
+  }
+
+  function loop(now) {
+    if (state === "ready" || state === "pause" || state === "over") return;
+    const dt = Math.min(.033, (now - last) / 1000); last = now;
+    update(dt);
+    draw();
+    if (state !== "ready" && state !== "pause" && state !== "over") raf = requestAnimationFrame(loop);
+  }
+
+  function togglePause() {
+    if (state === "play" || state === "intro" || state === "scored") {
+      pausedFrom = state; state = "pause"; pauseBtn.textContent = "Resume";
+      ovTitle.textContent = "Paused"; ovText.textContent = "Press P or Resume to keep going."; startBtn.textContent = "Resume";
+      overlay.hidden = false;
+    } else if (state === "pause") {
+      state = pausedFrom; pauseBtn.textContent = "Pause"; overlay.hidden = true; run();
+    }
+  }
+
+  // Keyboard
+  addEventListener("keydown", e => {
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (k === "w") { e.preventDefault(); if (!e.repeat) press(0); }
+    else if (k === "ArrowUp") { e.preventDefault(); if (!e.repeat) press(1); }
+    else if (k === "ArrowDown") e.preventDefault();
+    else if (k === " ") { e.preventDefault(); if (state === "ready" || state === "over") startMatch(); else if (state === "pause") togglePause(); }
+    else if (k === "p" || k === "Escape") togglePause();
+  });
+  addEventListener("keyup", e => {
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (k === "w") release(0); else if (k === "ArrowUp") release(1);
+  });
+  addEventListener("blur", () => { release(0); release(1); if (state === "play" || state === "intro") togglePause(); });
+
+  // Touch: left half is the pink team's button, right half is blue's
+  const fingers = {};
+  cv.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse") return;
+    e.preventDefault();
+    const r = cv.getBoundingClientRect(), team = e.clientX - r.left < r.width / 2 ? 0 : 1;
+    fingers[e.pointerId] = team; press(team);
+  });
+  ["pointerup", "pointercancel"].forEach(ev => cv.addEventListener(ev, e => {
+    const team = fingers[e.pointerId]; if (team == null) return;
+    delete fingers[e.pointerId]; release(team);
+  }));
+
+  // Buttons
+  startBtn.addEventListener("click", () => state === "pause" ? togglePause() : startMatch());
+  $("restartBtn").addEventListener("click", e => { e.currentTarget.blur(); startMatch(); });
+  pauseBtn.addEventListener("click", e => { e.currentTarget.blur(); togglePause(); });
+
+  setup();
+  const ro = new ResizeObserver(fit); ro.observe(cv);
+  fit();
+  document.fonts?.ready.then(() => { paintGym(); if (state === "ready" || state === "over") draw(); });
+}
+</script>
+<script>
+{
+  // Fullscreen button: uses the browser's real fullscreen, or fills the window if that is blocked
+  const target = document.querySelector(".housing"), btn = document.getElementById("fullBtn");
+  const isOn = () => target.classList.contains("full") || document.fullscreenElement === target;
+  const sync = () => { btn.textContent = isOn() ? "Exit fullscreen" : "Fullscreen"; dispatchEvent(new Event("resize")); };
+  btn.addEventListener("click", async () => {
+    btn.blur();
+    if (isOn()) {
+      if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) {} }
+      target.classList.remove("full"); document.body.style.overflow = ""; sync(); return;
+    }
+    try { await target.requestFullscreen(); } catch (e) { target.classList.add("full"); document.body.style.overflow = "hidden"; }
+    sync();
+  });
+  document.addEventListener("fullscreenchange", sync);
+}
+</script>
+</body>
+</html>

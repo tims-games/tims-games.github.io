@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Tycoon</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:search" content="Tiny Tycoon is a one-player business tycoon game. You start with $10,000 and grow it by buying businesses such as lemonade stands, a car wash, a trucking company, pizza restaurants and a tech company that pay out on a timer, and by trading made-up stocks (with breaking news that hints at price moves) and crypto coins that swing fast. Owning the online casino opens a standard Blackjack table played with game money. Money keeps growing while you are away, the game saves itself, and every player picks a name for a shared leaderboard. Clean white page with a money dashboard, live price charts and business cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday: simple, clean, friendly school arcade, playing at being a big-shot owner
+   IDEA   the owner's desk: a money board on top, your businesses as cards, a market screen with live charts
+   PICTURE little pixel businesses on dark tiles, and a big live price chart that wiggles
+   COLOUR white page, near-black text, one blue accent; green for gains, red for drops, gold for money
+   TYPE   Rubik for everything, Press Start 2P for the logo and the big money number
+   LAYOUT money board, tabs, then cards or market list + chart; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121420);--panel:light-dark(#f4f5f9,#1c1f2e);--line:light-dark(#e3e5ee,#2c3044);--ink:light-dark(#15172b,#f2f3f8);--soft:light-dark(#5a5e75,#a7abc2);--accent:light-dark(#2b4bf2,#6f86ff);--card:light-dark(#ffffff,#171a28);--up:light-dark(#11894a,#3ddc84);--down:light-dark(#d93a3f,#ff6b70);--gold:#ffc83d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Rubik",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.top{border-bottom:1px solid var(--line)}
+.top .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px max(5vw,16px)}
+.logo{font:13px/1 "Press Start 2P",monospace;text-decoration:none;display:flex;align-items:center;min-height:44px}
+.back{color:var(--soft);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px}
+.back:hover{color:var(--ink);background:var(--panel)}
+main{max-width:1100px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 48px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);margin-bottom:6px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.lead{margin:6px 0 18px;color:var(--soft);max-width:44em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;font:600 15px "Rubik",sans-serif;border:0;cursor:pointer;background:var(--accent);color:#fff;white-space:nowrap}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn[hidden]{display:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--bg)}
+.btn.gold{background:var(--gold);color:#3a2a00}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+
+/* ---------- Housing ---------- */
+.housing{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(10px,1.6vw,16px)}
+.board{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:10px;background:#1a1c2e;color:#fff;border-radius:12px;padding:14px 18px}
+.board div{display:flex;flex-direction:column;justify-content:center}
+.board small{font-size:13px;color:#a9adc8}
+.board b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.board .cash b{font:clamp(16px,2.2vw,22px)/1.4 "Press Start 2P",monospace;color:var(--gold)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tabs button[role=tab]{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--soft);font:600 15px "Rubik",sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs .spacer{flex:1}
+.view[hidden]{display:none}
+
+/* businesses */
+.bizgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.biz{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.biz canvas{width:64px;height:64px;border-radius:10px;background:#1a1c2e;display:block}
+.biz h3{font-size:17px;margin:0;line-height:1.25}
+.biz .meta{font-size:13px;color:var(--soft);line-height:1.4}
+.biz .units{font-weight:600;font-size:14px}
+.biz .track{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.biz .fill{height:100%;background:var(--accent);width:0}
+.biz .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;font-size:13px;color:var(--soft)}
+.biz .claim b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+.biz .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-self:end}
+.biz{grid-template-rows:1fr auto}
+.biz .btn.warn{background:var(--down);border-color:var(--down);color:#fff}
+.biz .acts .btn{flex:1 1 130px;white-space:normal;line-height:1.2;padding:6px 10px;text-align:center}
+.biz.locked{border-style:dashed}
+.biz.locked canvas{opacity:.5}
+
+/* markets */
+.market{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:10px}
+.alist{display:grid;align-content:start;gap:6px}
+.asset{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.asset[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.asset b{font-size:15px}
+.asset .px{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;font-size:15px}
+.asset small{font-size:13px;color:var(--soft)}
+.asset .chg{text-align:right;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}
+.detail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;align-content:start}
+.dhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px}
+.dhead h3{font-size:20px;margin:0}
+.dhead .big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.chart{position:relative;height:220px;border-radius:10px;background:#1a1c2e;overflow:hidden}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.hold{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px;color:var(--soft)}
+.hold b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.hold b.up{color:var(--up)}.hold b.down{color:var(--down)}
+.trade{display:grid;gap:8px}
+.seg{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:10px;width:max-content}
+.seg button{min-height:38px;padding:0 18px;border:0;border-radius:8px;background:transparent;color:var(--soft);font:600 15px "Rubik",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.amt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.amt label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);flex:1 1 160px;min-height:44px}
+.amt input{border:0;background:transparent;color:var(--ink);font:500 16px "Rubik",sans-serif;width:100%;outline:none;min-height:42px}
+.amt .chip{min-height:44px;min-width:52px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:600 14px "Rubik",sans-serif;cursor:pointer}
+.note{font-size:13px;color:var(--soft)}
+
+/* stock news */
+.news{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.news[hidden]{display:none}
+.news h3{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between;gap:10px}
+.news h3 span{font-weight:400;font-size:13px;color:var(--soft)}
+.news ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.news li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.news li:first-child{border-top:0}
+.news .tagn{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.news .good{background:color-mix(in srgb,var(--up) 15%,transparent);color:var(--up)}
+.news .bad{background:color-mix(in srgb,var(--down) 15%,transparent);color:var(--down)}
+.news .age{font-size:12px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.news li.fresh{animation:flash 1s ease 2}
+@keyframes flash{50%{background:color-mix(in srgb,var(--accent) 12%,transparent)}}
+
+/* casino */
+.locked-msg{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--soft)}
+.locked-msg b{color:var(--ink)}
+.felt{background:radial-gradient(ellipse at 50% 30%,#18804f,#0b4f33 75%);color:#fff;border-radius:12px;padding:16px clamp(12px,2vw,24px);display:grid;gap:14px;min-height:400px;align-content:space-between}
+.felt .lbl{font-size:14px;color:#cfe9db;margin-bottom:6px}
+.felt .lbl b{color:#fff;font-size:16px}
+.cards{display:flex;flex-wrap:wrap;gap:8px;min-height:96px}
+.card{width:66px;height:94px;border-radius:8px;background:#fff;color:#15172b;box-shadow:0 2px 6px rgb(0 0 0/.35);position:relative;font-weight:700}
+.card .rk{position:absolute;left:7px;top:4px;font-size:20px;line-height:1.1}
+.card .st{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;padding-top:12px}
+.card.red{color:#d32f3a}
+.card.back{background:repeating-linear-gradient(45deg,#2b4bf2 0 6px,#4d68ff 6px 12px);border:4px solid #fff}
+.card.new{animation:deal .3s ease}
+@keyframes deal{from{transform:translateY(-24px) scale(.9);opacity:0}}
+.hands{display:flex;flex-wrap:wrap;gap:16px}
+.hand{padding:8px;border-radius:10px;border:2px solid transparent}
+.hand.on{border-color:#ffc83d;background:rgb(255 255 255/.06)}
+.hand .res{font-weight:700;font-size:14px;margin-top:6px;min-height:20px}
+.msg{text-align:center;font-size:18px;font-weight:600;min-height:28px}
+.bjbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.bjbar .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chipb{width:52px;height:52px;border-radius:50%;border:4px dashed rgb(255 255 255/.7);color:#fff;font:700 13px "Rubik",sans-serif;cursor:pointer;box-shadow:0 2px 4px rgb(0 0 0/.25)}
+.chipb:disabled{opacity:.4;cursor:default}
+.betshow{font-size:15px;color:var(--soft);margin:0 6px}
+.betshow b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.bjbar [hidden]{display:none}
+/* players and leaderboard */
+.plist{display:grid;gap:6px;margin:8px 0 12px}
+.prow{display:flex;gap:6px}
+.prow .btn:first-child{flex:1;justify-content:flex-start}
+.nform{display:flex;flex-wrap:wrap;gap:8px}
+.nform input{flex:1 1 180px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:500 16px "Rubik",sans-serif;background:var(--bg);color:var(--ink)}
+.nmsg{color:var(--down);font-size:14px;min-height:20px;margin:6px 0 0}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.who b{color:var(--ink)}
+.lbcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;max-width:720px}
+.lbcard h3{font-size:20px;margin:0}
+.lb{list-style:none;margin:12px 0 8px;padding:0;display:grid;gap:4px}
+.lb li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel)}
+.lb li.me{background:color-mix(in srgb,var(--accent) 14%,transparent);outline:2px solid var(--accent)}
+.lb .rk{font:13px "Press Start 2P",monospace;color:var(--soft)}
+.lb li:nth-child(1) .rk{color:#d4a017}.lb li:nth-child(2) .rk{color:#8d96a8}.lb li:nth-child(3) .rk{color:#b8733d}
+.lb .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .nm small{font-weight:400;color:var(--soft)}
+.lb .w{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.card.new,.news li.fresh{animation:none}}
+
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px;color:var(--soft)}
+.foot .btns{display:flex;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a1c2e;color:#fff;padding:10px 18px;border-radius:10px;font-size:15px;max-width:90vw;z-index:80;box-shadow:0 8px 24px rgb(0 0 0/.25);transition:opacity .4s}
+.toast[hidden]{display:none}
+.modal{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgb(14 15 30/.55);border-radius:inherit}
+.modal[hidden]{display:none}
+.modal .box{background:var(--card);color:var(--ink);border-radius:14px;padding:22px;max-width:440px;width:100%;box-shadow:0 12px 40px rgb(0 0 0/.3)}
+.modal h2{font-size:22px;margin:0 0 8px}
+.modal ul{margin:8px 0 16px;padding-left:20px}
+.modal textarea{width:100%;min-height:90px;font:13px/1.4 monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.modal .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:28px}
+.help div{border:1px solid var(--line);border-radius:14px;padding:16px}
+.help h3{font-size:17px;margin:0 0 6px}
+.help p{margin:0;color:var(--soft);font-size:15px}
+@media (max-width:760px){
+  .board{grid-template-columns:1fr 1fr}
+  .market{grid-template-columns:1fr}
+  .hold{grid-template-columns:1fr 1fr}
+}
+.housing.full,.housing:fullscreen{position:fixed;inset:0;z-index:50;border:0;border-radius:0;overflow:auto;background:var(--panel);padding:16px max(2vw,12px)}
+.housing.full>*:not(.modal),.housing:fullscreen>*:not(.modal){max-width:1200px;margin-left:auto;margin-right:auto}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="../index.html">Tim's Games</a>
+  <a class="back" href="../games.html">&larr; All games</a>
+</div></header>
+
+<main>
+  <span class="tag">Tycoon</span>
+  <h1>Tiny Tycoon</h1>
+  <p class="lead">You start with $10,000. Buy businesses that pay out on a timer, trade stocks using breaking news, take a risk on crypto coins that swing fast, or open your own online casino and play Blackjack. Your money keeps growing while you are away.</p>
+
+  <section class="housing" id="housing" aria-label="Game">
+    <div class="board">
+      <div class="cash"><small>Cash</small><b id="bCash">$10,000</b></div>
+      <div><small>Ready to claim</small><b id="bClaim">$0</b></div>
+      <div><small>Investments</small><b id="bInv">$0</b></div>
+      <div><small>Net worth</small><b id="bNet">$10,000</b></div>
+    </div>
+
+    <div class="tabs">
+      <div role="tablist" aria-label="Game sections" style="display:flex;flex-wrap:wrap;gap:6px">
+        <button role="tab" data-v="biz" aria-selected="true" type="button">Businesses</button>
+        <button role="tab" data-v="stock" aria-selected="false" type="button">Stocks</button>
+        <button role="tab" data-v="crypto" aria-selected="false" type="button">Crypto</button>
+        <button role="tab" data-v="casino" aria-selected="false" type="button">Casino</button>
+        <button role="tab" data-v="board" aria-selected="false" type="button">Leaderboard</button>
+      </div>
+      <span class="spacer"></span>
+      <button class="btn gold" id="claimAll" type="button">Claim all</button>
+    </div>
+
+    <div class="view" id="vBiz"><div class="bizgrid" id="bizGrid"></div></div>
+
+    <div class="view" id="vMarket" hidden>
+      <section class="news" id="news" aria-label="Stock news" hidden>
+        <h3>Breaking news <span>Good news means the stock rises about 5 seconds later. Bad news means it drops.</span></h3>
+        <ul id="newsList" aria-live="polite"></ul>
+      </section>
+      <div class="market">
+        <div class="alist" id="alist"></div>
+        <div class="detail">
+          <div class="dhead"><h3 id="dName">Name</h3><span class="big" id="dPrice">$0</span></div>
+          <div class="note" id="dAbout"></div>
+          <div class="chart"><canvas id="chart" aria-label="Price chart for the last 3 minutes" role="img"></canvas></div>
+          <div class="hold">
+            <div>You own<b id="hShares">0</b></div>
+            <div>Worth now<b id="hValue">$0</b></div>
+            <div>Profit<b id="hProfit">$0</b></div>
+          </div>
+          <div class="trade">
+            <div class="seg" role="group" aria-label="Buy or sell">
+              <button type="button" data-m="buy" aria-pressed="true">Buy</button>
+              <button type="button" data-m="sell" aria-pressed="false">Sell</button>
+            </div>
+            <div class="amt">
+              <label>$<input id="amt" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount" aria-label="Amount in dollars"></label>
+              <button class="chip" type="button" data-p=".25">25%</button>
+              <button class="chip" type="button" data-p=".5">50%</button>
+              <button class="chip" type="button" data-p="1">Max</button>
+            </div>
+            <button class="btn" id="tradeBtn" type="button">Buy</button>
+            <div class="note" id="tradeNote"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="vCasino" hidden>
+      <div class="locked-msg" id="casinoLocked"><p>The casino is closed. Buy the <b>Online Casino</b> business for <b>$10,000</b> on the Businesses tab to open it and play Blackjack.</p></div>
+      <div id="casinoOpen" hidden>
+        <div class="felt">
+          <div><div class="lbl">Dealer <b id="dTotal"></b></div><div class="cards" id="dCards"></div></div>
+          <div class="msg" id="bjMsg" aria-live="polite">Pick your bet, then press Deal.</div>
+          <div><div class="lbl">You</div><div class="hands" id="pHands"></div></div>
+        </div>
+        <div class="bjbar">
+          <div class="grp" id="betGrp">
+            <button class="chipb" type="button" data-c="100" style="background:#2b4bf2">$100</button>
+            <button class="chipb" type="button" data-c="500" style="background:#d32f3a">$500</button>
+            <button class="chipb" type="button" data-c="1000" style="background:#11894a">$1K</button>
+            <button class="chipb" type="button" data-c="5000" style="background:#15172b">$5K</button>
+            <button class="chipb" type="button" data-c="10000" style="background:#8a2be2">$10K</button>
+            <span class="betshow">Bet <b id="betAmt">$0</b></span>
+            <button class="btn ghost sm" type="button" id="betClear">Clear</button>
+            <button class="btn sm" type="button" id="dealBtn">Deal</button>
+          </div>
+          <div class="grp" id="insGrp" hidden>
+            <span class="betshow">The dealer shows an Ace. Buy insurance for <b id="insAmt"></b>?</span>
+            <button class="btn sm" type="button" id="insYes">Yes</button>
+            <button class="btn ghost sm" type="button" id="insNo">No thanks</button>
+          </div>
+          <div class="grp" id="playGrp" hidden>
+            <button class="btn sm" type="button" id="hitBtn">Hit</button>
+            <button class="btn sm" type="button" id="standBtn">Stand</button>
+            <button class="btn ghost sm" type="button" id="dblBtn">Double</button>
+            <button class="btn ghost sm" type="button" id="splitBtn">Split</button>
+          </div>
+          <span class="note">Blackjack pays 3 to 2 · Dealer stands on 17 · 6 decks</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="vBoard" hidden>
+      <div class="lbcard">
+        <h3>Leaderboard</h3>
+        <p class="note">Ranked by net worth: cash, money ready to claim, investments and what you paid for your businesses.</p>
+        <ol class="lb" id="lb"></ol>
+        <p class="note" id="lbNote"></p>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span class="who">Playing as <b id="pName">nobody yet</b> · <span id="saveInfo">Saved automatically</span></span>
+      <div class="btns">
+        <button class="btn ghost sm" id="fullBtn" type="button">Fullscreen</button>
+        <button class="btn ghost sm" id="switchBtn" type="button">Switch player</button>
+        <button class="btn ghost sm" id="codeBtn" type="button">Save code</button>
+        <button class="btn ghost sm" id="resetBtn" type="button">Start over</button>
+      </div>
+    </div>
+
+    <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="mBox"></div></div>
+  </section>
+
+  <section class="help" aria-label="How to play">
+    <div><h3>Businesses</h3><p>Buy a business, then add more units to it, like more trucks for your trucking company. Every time its timer fills up, it makes money for each unit you own, so 20 trucks earn twice as much as 10. Press Claim to collect it. You can sell a business for 70% of everything you paid for it.</p></div>
+    <div><h3>Stocks</h3><p>Stocks grow slowly and steadily over time, but they can still drop now and then. A safer place to keep money.</p></div>
+    <div><h3>Crypto</h3><p>Crypto coins move very fast, up and down, every second. You can win big or lose a lot. Only risk what you can afford!</p></div>
+    <div><h3>Stock news</h3><p>Watch the news on the Stocks tab. Good news about a company means its stock will rise about 5 seconds later, so buy fast! Bad news means it is about to drop.</p></div>
+    <div><h3>Casino and Blackjack</h3><p>Buy the Online Casino for $10,000. It earns money every 5 minutes, and it opens a Blackjack table. Get closer to 21 than the dealer without going over. Pretend money only!</p></div>
+    <div><h3>Players and leaderboard</h3><p>Every game needs a player name. Your name and net worth show on the Leaderboard tab for everyone to see, so don't use your full real name. Use Switch player to play a different game on the same computer.</p></div>
+    <div><h3>Saving</h3><p>The game saves every couple of seconds in this browser. While you are away, your businesses keep making money and prices keep moving. Use Save code to keep a backup or move your game to another computer.</p></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+  const LEGACY_KEY = "tims-games-tiny-tycoon-v2", PROFILES_KEY = "tims-games-tiny-tycoon-profiles", PLAYER_KEY = "tims-games-tiny-tycoon-p-";
+  const START_CASH = 10000;
+
+  // ----- Businesses: change prices and payouts here -----
+  // cost = price of the business and of every extra unit; every = seconds per payout; pay = money per unit each payout
+  // Selling a business gives back SELL_BACK of everything you paid for it (plus any money waiting to be claimed)
+  const SELL_BACK = .7;
+  const BIZ = [
+    { id: "lemon",  name: "Lemonade Stands",   unit: "stand",      units: "stands",      cost: 3500,    every: 60,  pay: 750 },
+    { id: "casino", name: "Online Casino",     unit: "game table", units: "game tables", cost: 10000,   every: 300, pay: 6750, note: "Opens the Casino tab, where you can play Blackjack." },
+    { id: "wash",   name: "Car Wash",          unit: "wash bay",   units: "wash bays",   cost: 20000,   every: 300, pay: 7031 },
+    { id: "truck",  name: "Trucking Company",  unit: "truck",      units: "trucks",      cost: 50000,   every: 300, pay: 25000 },
+    { id: "pizza",  name: "Pizza Restaurants", unit: "restaurant", units: "restaurants", cost: 100000,  every: 180, pay: 42188 },
+    { id: "tech",   name: "Tech Company",      unit: "office",     units: "offices",     cost: 1000000, every: 300, pay: 492188 }
+  ];
+
+  // ----- Stocks and crypto (all made up) -----
+  // base = starting price; swing = how far the price wanders from its trend; settle = seconds to drift back;
+  // grow = trend growth per hour; wobble = how much the trend itself wanders per hour;
+  // jump = chance per minute of a sudden move, jumpSize = smallest and biggest sudden move
+  const ASSETS = [
+    { id: "sunf", kind: "stock",  sym: "SUNF", name: "Sunny Farms",    base: 42,   swing: .05, settle: 900, grow: .03,  wobble: .01, jump: .08, jumpSize: [-.12, -.04], about: "Grows food for supermarkets. Slow and steady." },
+    { id: "blue", kind: "stock",  sym: "BLUW", name: "BlueWave Tech",  base: 180,  swing: .08, settle: 900, grow: .045, wobble: .02, jump: .1,  jumpSize: [-.15, .08],  about: "Makes phones and apps. Grows faster, dips harder." },
+    { id: "mega", kind: "stock",  sym: "MEGA", name: "Mega Mart",      base: 95,   swing: .04, settle: 900, grow: .025, wobble: .01, jump: .06, jumpSize: [-.08, -.03], about: "A big chain of shops. The steadiest stock." },
+    { id: "grnp", kind: "stock",  sym: "GRNP", name: "Green Power Co", base: 64,   swing: .07, settle: 900, grow: .04,  wobble: .02, jump: .1,  jumpSize: [-.14, .1],   about: "Solar and wind energy. Good years and bad weeks." },
+    { id: "ride", kind: "stock",  sym: "RIDE", name: "Rocket Rides",   base: 120,  swing: .09, settle: 900, grow: .05,  wobble: .025, jump: .12, jumpSize: [-.16, .06], about: "Trips to space for tourists. Exciting, but bumpy." },
+    { id: "snak", kind: "stock",  sym: "SNAK", name: "Snack Stack",    base: 28,   swing: .04, settle: 900, grow: .025, wobble: .01, jump: .06, jumpSize: [-.08, -.03], about: "Chips, cookies and crackers. People always want snacks." },
+    { id: "funf", kind: "stock",  sym: "FUNF", name: "FunForge Games", base: 75,   swing: .07, settle: 900, grow: .04,  wobble: .02, jump: .1,  jumpSize: [-.13, .07],  about: "Makes video games. A hit game can send it soaring." },
+    { id: "cldn", kind: "stock",  sym: "CLDN", name: "Cloud Nine Air", base: 36,   swing: .06, settle: 900, grow: .03,  wobble: .015, jump: .08, jumpSize: [-.12, -.03], about: "An airline. Does well when lots of people travel." },
+    { id: "byte", kind: "crypto", sym: "BYTE", name: "ByteCoin",       base: 1250, swing: .3,  settle: 300, grow: .02,  wobble: .08, jump: 1,   jumpSize: [-.3, .3],    about: "The biggest made-up coin. Fast, but the calmest crypto." },
+    { id: "rkt",  kind: "crypto", sym: "RKT",  name: "Rocket Token",   base: 3.2,  swing: .45, settle: 240, grow: .025, wobble: .12, jump: 1.5, jumpSize: [-.45, .5],   about: "Shoots up and crashes down. Very risky." },
+    { id: "pix",  kind: "crypto", sym: "PIX",  name: "Pixel Coin",     base: 48,   swing: .38, settle: 300, grow: .02,  wobble: .1,  jump: 1.2, jumpSize: [-.35, .4],   about: "A coin for game items. Wild swings." },
+    { id: "lama", kind: "crypto", sym: "LAMA", name: "Llama Cash",     base: .85,  swing: .5,  settle: 200, grow: .03,  wobble: .15, jump: 2,   jumpSize: [-.5, .6],    about: "A joke coin that nobody can predict." },
+    { id: "trbo", kind: "crypto", sym: "TRBO", name: "Turbo Token",    base: 14,   swing: .4,  settle: 260, grow: .025, wobble: .1,  jump: 1.3, jumpSize: [-.4, .45],   about: "Built for speed. Its price is fast too." },
+    { id: "meow", kind: "crypto", sym: "MEOW", name: "Cat Coin",       base: .042, swing: .55, settle: 180, grow: .03,  wobble: .16, jump: 2.2, jumpSize: [-.55, .65],  about: "Started as a cat meme. The wildest coin of all." },
+    { id: "gem",  kind: "crypto", sym: "GEM",  name: "Gem Coin",       base: 310,  swing: .32, settle: 300, grow: .02,  wobble: .08, jump: 1,   jumpSize: [-.3, .32],   about: "Calls itself digital gold. Still very jumpy." },
+    { id: "pzza", kind: "crypto", sym: "PZZA", name: "Pizza Coin",     base: 2.1,  swing: .42, settle: 240, grow: .025, wobble: .12, jump: 1.4, jumpSize: [-.42, .48],  about: "You can buy pizza with it. Maybe." }
+  ];
+  const HIST = 180; // the chart shows the last 180 seconds
+
+  const $ = id => document.getElementById(id);
+  const fmt = n => {
+    const neg = n < 0; n = Math.abs(n);
+    let s;
+    if (n >= 1e12) s = (n / 1e12).toFixed(2) + " trillion";
+    else if (n >= 1e9) s = (n / 1e9).toFixed(2) + " billion";
+    else s = Math.floor(n).toLocaleString("en-US");
+    return (neg ? "-$" : "$") + s;
+  };
+  const price$ = p => "$" + (p >= 100 ? p.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 }) : p >= 1 ? p.toFixed(2) : p.toFixed(4));
+  const pct = r => (r >= 0 ? "+" : "") + (r * 100).toFixed(1) + "%";
+  const time = s => { s = Math.max(0, Math.ceil(s)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m ${String(x).padStart(2, "0")}s` : `${x}s`; };
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  function setText(el, t) { t = String(t); if (el.textContent !== t) el.textContent = t; }
+  function setHTML(el, t) { if (el._h !== t) { el._h = t; el.innerHTML = t; } }
+
+  // ---------- State ----------
+  let S;
+  function fresh() {
+    const s = { v: 2, cash: START_CASH, saved: Date.now(), biz: {}, a: {}, bjPending: 0 };
+    for (const a of ASSETS) s.a[a.id] = { t: Math.log(a.base), x: 0, hist: [], held: 0, cost: 0 };
+    return s;
+  }
+  const A = id => ASSETS.find(a => a.id === id);
+  const price = id => { const st = S.a[id]; return Math.exp(st.t + st.x); };
+
+  // ---------- Price model ----------
+  // price = trend x wiggle. The wiggle always drifts back toward the trend, so prices swing but never run away.
+  function stepAsset(a, st, dt, live) {
+    const hr = dt / 3600;
+    st.t += a.grow * hr + a.wobble * Math.sqrt(hr) * gauss();
+    st.t = Math.max(Math.log(a.base * .05), st.t); // the trend never sinks below 5% of the start price
+    const k = Math.exp(-dt / a.settle);
+    st.x = st.x * k + a.swing * Math.sqrt(1 - k * k) * gauss();
+    if (Math.random() < Math.min(1, a.jump * dt / 60)) {
+      const [lo, hi] = a.jumpSize, j = lo + Math.random() * (hi - lo);
+      st.x += j;
+      if (live && st.held > 0 && Math.abs(j) > (a.kind === "crypto" ? .2 : .07))
+        toast(`${a.name} just ${j > 0 ? "jumped" : "dropped"} ${pct(Math.exp(j) - 1)}!`);
+    }
+  }
+  function stepMarkets(dt, record, live) {
+    for (const a of ASSETS) {
+      const st = S.a[a.id];
+      stepAsset(a, st, dt, live);
+      if (record) { st.hist.push(+price(a.id).toPrecision(6)); if (st.hist.length > HIST) st.hist.splice(0, st.hist.length - HIST); }
+    }
+  }
+
+  // ---------- Businesses ----------
+  const bst = id => S.biz[id];
+  // Adds every payout that has finished since the last check. Works the same for time away.
+  function accrue(now) {
+    let total = 0;
+    for (const b of BIZ) {
+      const st = bst(b.id); if (!st || !st.n) continue;
+      const done = Math.floor((now - st.last) / 1000 / b.every);
+      if (done > 0) { const got = done * st.n * b.pay; st.ready += got; total += got; st.last += done * b.every * 1000; }
+    }
+    return total;
+  }
+  function buyUnit(b) {
+    if (S.cash < b.cost) return;
+    S.cash -= b.cost;
+    if (!bst(b.id)) { S.biz[b.id] = { n: 1, last: Date.now(), ready: 0, spent: b.cost }; toast(`You bought ${b.name}!`); }
+    else { bst(b.id).n++; bst(b.id).spent += b.cost; toast(`Added a ${b.unit}. You now have ${bst(b.id).n}.`); }
+    refresh(); save();
+  }
+  const sellPrice = b => { const st = bst(b.id); return st ? Math.floor(st.spent * SELL_BACK) : 0; };
+  function sellBiz(b) {
+    const st = bst(b.id); if (!st) return;
+    if (b.id === "casino" && typeof BJ !== "undefined" && BJ.phase !== "bet" && BJ.phase !== "done") { toast("Finish your Blackjack hand before selling the casino."); return; }
+    const price = sellPrice(b), waiting = st.ready;
+    S.cash += price + waiting;
+    delete S.biz[b.id];
+    if (b.id === "casino") bjReset();
+    toast(`Sold ${b.name} for ${fmt(price)}` + (waiting >= 1 ? ` (plus ${fmt(waiting)} you hadn't claimed)` : ""));
+    refresh(); save();
+  }
+  function claim(b) {
+    const st = bst(b.id); if (!st || st.ready < 1) return 0;
+    const got = st.ready; S.cash += got; st.ready = 0;
+    return got;
+  }
+
+  // ---------- Business cards ----------
+  const grid = $("bizGrid");
+  const every$ = b => b.every === 60 ? "every minute" : `every ${b.every / 60} minutes`;
+  grid.innerHTML = BIZ.map(b => `
+    <article class="biz" data-id="${b.id}">
+      <canvas width="128" height="128" aria-hidden="true"></canvas>
+      <div>
+        <h3>${b.name}</h3>
+        <div class="meta">${fmt(b.pay)} per ${b.unit} ${every$(b)}${b.note ? `<br>${b.note}` : ""}</div>
+        <div class="units"></div>
+        <div class="track"><div class="fill"></div></div>
+        <div class="row"><span class="timer"></span><span class="claim"></span></div>
+      </div>
+      <div class="acts">
+        <button class="btn sm" type="button" data-act="buy"></button>
+        <button class="btn gold sm" type="button" data-act="claim">Claim</button>
+        <button class="btn ghost sm" type="button" data-act="sell"></button>
+      </div>
+    </article>`).join("");
+  grid.querySelectorAll("canvas").forEach((c, i) => { const x = c.getContext("2d"); x.scale(128 / 75, 128 / 75); drawIcon(x, BIZ[i]); });
+
+  let sellArmed = null, sellTimer = 0;
+  function renderBiz() {
+    const now = Date.now();
+    BIZ.forEach((b, i) => {
+      const el = grid.children[i], st = bst(b.id), owned = !!(st && st.n > 0);
+      el.classList.toggle("locked", !owned);
+      setText(el.querySelector(".units"), owned ? `You own ${st.n} ${st.n === 1 ? b.unit : b.units} · ${fmt(st.n * b.pay)} each payout` : `Buy it for ${fmt(b.cost)}`);
+      const prog = owned ? ((now - st.last) / 1000) / b.every : 0;
+      el.querySelector(".fill").style.width = Math.min(100, prog * 100).toFixed(1) + "%";
+      setText(el.querySelector(".timer"), owned ? `Next payout in ${time(b.every - (now - st.last) / 1000)}` : "Not open yet");
+      setHTML(el.querySelector(".claim"), owned ? `Ready: <b>${fmt(st.ready)}</b>` : "");
+      const buy = el.querySelector('[data-act="buy"]'), cl = el.querySelector('[data-act="claim"]');
+      setText(buy, owned ? `Add ${b.unit} · ${fmt(b.cost)}` : `Buy · ${fmt(b.cost)}`);
+      buy.disabled = S.cash < b.cost;
+      cl.hidden = !owned; cl.disabled = !owned || st.ready < 1;
+      const sell = el.querySelector('[data-act="sell"]');
+      sell.hidden = !owned;
+      sell.classList.toggle("warn", sellArmed === b.id);
+      if (owned) setText(sell, sellArmed === b.id ? `Sure? Sell for ${fmt(sellPrice(b))}` : `Sell for ${fmt(sellPrice(b))} (70% back)`);
+    });
+  }
+  grid.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-act]"); if (!btn) return;
+    const b = BIZ.find(x => x.id === btn.closest(".biz").dataset.id);
+    if (btn.dataset.act === "buy") buyUnit(b);
+    else if (btn.dataset.act === "sell") {
+      // first click asks, second click within 4 seconds sells
+      if (sellArmed !== b.id) { sellArmed = b.id; clearTimeout(sellTimer); sellTimer = setTimeout(() => { sellArmed = null; }, 4000); }
+      else { sellArmed = null; clearTimeout(sellTimer); sellBiz(b); }
+      renderBiz();
+    }
+    else { const got = claim(b); if (got) { toast(`Claimed ${fmt(got)} from ${b.name}`); refresh(); save(); } }
+  });
+  $("claimAll").addEventListener("click", () => {
+    const got = BIZ.reduce((s, b) => s + claim(b), 0);
+    toast(got ? `Claimed ${fmt(got)}!` : "Nothing to claim yet. Wait for a timer to fill up.");
+    refresh(); save();
+  });
+
+  // ---------- Pixel business pictures (drawn on a 75 x 75 grid) ----------
+  function r(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+  function drawIcon(c, b) {
+    r(c, 0, 0, 75, 75, "#1a1c2e"); r(c, 0, 64, 75, 11, "#2a2d47");
+    const g = 64;
+    if (b.id === "lemon") {
+      r(c, 18, g - 26, 40, 26, "#f4f1e6");
+      for (let i = 0; i < 5; i++) r(c, 14 + i * 9.6, g - 44, 9.6, 11, i % 2 ? "#fff" : "#ffd23f");
+      r(c, 16, g - 33, 3, 7, "#8a6a4a"); r(c, 57, g - 33, 3, 7, "#8a6a4a");
+      r(c, 24, g - 19, 28, 5, "#ffd23f"); r(c, 29, g - 34, 6, 8, "#ffef8a"); r(c, 41, g - 34, 6, 8, "#ffef8a");
+    } else if (b.id === "wash") {
+      r(c, 8, g - 46, 60, 46, "#2c6fa8"); r(c, 8, g - 52, 60, 8, "#5ec8ff"); r(c, 18, g - 32, 40, 32, "#173a5c");
+      c.fillStyle = "rgba(255,255,255,.9)"; [[22, 48], [36, 44], [52, 50], [30, 57], [46, 40]].forEach(([x, y]) => { c.beginPath(); c.arc(x, g - y, 4, 0, 7); c.fill(); });
+    } else if (b.id === "truck") {
+      r(c, 6, g - 34, 42, 26, "#e8ecff"); r(c, 6, g - 34, 42, 5, "#7cc4ff");
+      r(c, 48, g - 26, 18, 18, "#ff6a3d"); r(c, 54, g - 23, 9, 7, "#bfe6ff"); r(c, 6, g - 9, 60, 3, "#555a7a");
+      c.fillStyle = "#111"; [16, 32, 58].forEach(x => { c.beginPath(); c.arc(x, g - 5, 5, 0, 7); c.fill(); });
+      c.fillStyle = "#999"; [16, 32, 58].forEach(x => { c.beginPath(); c.arc(x, g - 5, 2, 0, 7); c.fill(); });
+    } else if (b.id === "pizza") {
+      r(c, 10, g - 44, 56, 44, "#f2e6d0");
+      for (let i = 0; i < 7; i++) r(c, 10 + i * 8, g - 50, 8, 8, i % 2 ? "#fff" : "#d93b2b");
+      r(c, 31, g - 20, 14, 20, "#7a4a2a"); r(c, 15, g - 36, 11, 11, "#ffe9a3"); r(c, 50, g - 36, 11, 11, "#ffe9a3");
+      c.fillStyle = "#ffb547"; c.beginPath(); c.moveTo(38, g - 62); c.lineTo(27, g - 52); c.lineTo(49, g - 52); c.fill();
+    } else if (b.id === "casino") {
+      r(c, 10, g - 46, 56, 46, "#3a1f4f"); r(c, 6, g - 54, 64, 10, "#ff4f8b");
+      for (let i = 0; i < 8; i++) r(c, 9 + i * 8, g - 51, 3, 3, i % 2 ? "#fff3a8" : "#fff");
+      r(c, 16, g - 38, 20, 28, "#fff"); c.fillStyle = "#d93a3f"; c.font = "bold 13px Rubik, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("A", 26, g - 28); c.fillText("\u2665", 26, g - 17);
+      c.fillStyle = "#ffc83d"; c.beginPath(); c.arc(52, g - 22, 10, 0, 7); c.fill(); c.fillStyle = "#3a1f4f"; c.beginPath(); c.arc(52, g - 22, 5, 0, 7); c.fill();
+      r(c, 30, g - 8, 16, 8, "#1a0f26");
+    } else {
+      r(c, 20, g - 60, 36, 60, "#3b4a8f"); r(c, 14, g - 6, 48, 6, "#3b4a8f");
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) r(c, 24 + i * 8, g - 55 + j * 7, 5, 4, (i + j) % 3 ? "#bfe6ff" : "#4f5ea8");
+      r(c, 36, g - 66, 3, 6, "#c9d2ff"); c.fillStyle = "#6f86ff"; c.beginPath(); c.arc(37.5, g - 67, 3, 0, 7); c.fill();
+    }
+  }
+
+  // ---------- Markets ----------
+  let view = "biz", mode = "buy";
+  const sel = { stock: "sunf", crypto: "byte" };
+  const alist = $("alist"), cv = $("chart"), cx = cv.getContext("2d"), amtIn = $("amt");
+  const change = id => { const h = S.a[id].hist; if (h.length < 2) return 0; return h[h.length - 1] / h[Math.max(0, h.length - 61)] - 1; };
+  function buildList() {
+    alist.innerHTML = ASSETS.filter(a => a.kind === view).map(a => `
+      <button class="asset" type="button" data-id="${a.id}" aria-pressed="${a.id === sel[view]}">
+        <b>${a.name}</b><span class="px"></span>
+        <small>${a.sym}<span class="own"></span></small><span class="chg"></span>
+      </button>`).join("");
+  }
+  function renderList() {
+    ASSETS.filter(a => a.kind === view).forEach((a, i) => {
+      const el = alist.children[i], ch = change(a.id), st = S.a[a.id];
+      setText(el.querySelector(".px"), price$(price(a.id)));
+      const c = el.querySelector(".chg"); setText(c, pct(ch) + " in 1 min"); c.className = "chg " + (ch >= 0 ? "up" : "down");
+      setText(el.querySelector(".own"), st.held > 0 ? ` · you own ${fmt(st.held * price(a.id))}` : "");
+    });
+  }
+  alist.addEventListener("click", e => {
+    const el = e.target.closest(".asset"); if (!el) return;
+    sel[view] = el.dataset.id;
+    alist.querySelectorAll(".asset").forEach(x => x.setAttribute("aria-pressed", x === el));
+    amtIn.value = ""; amtIn.dataset.all = ""; renderDetail(); drawChart();
+  });
+  function renderDetail() {
+    const a = A(sel[view]), st = S.a[a.id], p = price(a.id), val = st.held * p;
+    setText($("dName"), `${a.name} (${a.sym})`);
+    setText($("dPrice"), price$(p));
+    setText($("dAbout"), a.about);
+    const word = a.kind === "crypto" ? "coins" : "shares";
+    setText($("hShares"), st.held > 0 ? `${st.held < 1 ? st.held.toFixed(4) : st.held.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${word}` : "Nothing yet");
+    setText($("hValue"), fmt(val));
+    const pr = val - st.cost, ph = $("hProfit");
+    setText(ph, st.held > 0 ? `${pr >= 0 ? "+" : ""}${fmt(pr)}` : "$0"); ph.className = st.held > 0 ? (pr >= 0 ? "up" : "down") : "";
+    const amt = parseFloat(amtIn.value) || 0, tb = $("tradeBtn");
+    setText(tb, amt > 0 ? `${mode === "buy" ? "Buy" : "Sell"} ${fmt(amt)} of ${a.sym}` : mode === "buy" ? "Buy" : "Sell");
+    tb.disabled = !(amt >= 1) || (mode === "buy" ? amt > S.cash + .001 : amt > val + .01 && amtIn.dataset.all !== "1");
+    setText($("tradeNote"), mode === "buy" ? `You have ${fmt(S.cash)} cash to spend.` : st.held > 0 ? `You can sell up to ${fmt(val)}.` : `You don't own any ${a.sym} yet.`);
+  }
+  document.querySelector(".seg").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    mode = b.dataset.m;
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    amtIn.value = ""; amtIn.dataset.all = ""; renderDetail();
+  });
+  amtIn.addEventListener("input", () => { amtIn.dataset.all = ""; renderDetail(); });
+  document.querySelectorAll(".chip").forEach(ch => ch.addEventListener("click", () => {
+    const a = sel[view], max = mode === "buy" ? S.cash : S.a[a].held * price(a);
+    amtIn.value = Math.floor(max * +ch.dataset.p * 100) / 100 || "";
+    amtIn.dataset.all = ch.dataset.p === "1" ? "1" : "";
+    renderDetail();
+  }));
+  $("tradeBtn").addEventListener("click", () => {
+    const a = A(sel[view]), st = S.a[a.id], p = price(a.id);
+    let amt = parseFloat(amtIn.value) || 0; if (amt < 1) return;
+    if (mode === "buy") {
+      if (amtIn.dataset.all === "1") amt = S.cash;
+      amt = Math.min(amt, S.cash);
+      S.cash -= amt; st.held += amt / p; st.cost += amt;
+      toast(`Bought ${fmt(amt)} of ${a.name}`);
+    } else {
+      const val = st.held * p; if (val <= 0) return;
+      if (amtIn.dataset.all === "1" || amt >= val - .01) amt = val;
+      const part = amt / val;
+      S.cash += amt; st.held -= st.held * part; st.cost -= st.cost * part;
+      if (st.held * p < .01) { st.held = 0; st.cost = 0; }
+      toast(`Sold ${fmt(amt)} of ${a.name}`);
+    }
+    amtIn.value = ""; amtIn.dataset.all = "";
+    refresh(); save();
+  });
+
+  let dpr = 1;
+  function fitChart() {
+    const b = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
+    if (!b.width) return;
+    cv.width = Math.round(b.width * dpr); cv.height = Math.round(b.height * dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); drawChart();
+  }
+  function drawChart() {
+    if ((view !== "stock" && view !== "crypto") || !cv.width) return;
+    const w = cv.width / dpr, h = cv.height / dpr, hist = S.a[sel[view]].hist;
+    cx.fillStyle = "#1a1c2e"; cx.fillRect(0, 0, w, h);
+    if (hist.length < 2) return;
+    let lo = Math.min(...hist), hi = Math.max(...hist);
+    const pad = (hi - lo) * .12 || hi * .01; lo -= pad; hi += pad;
+    const right = 72, X = i => 10 + i / (HIST - 1) * (w - right - 10), Y = v => 12 + (1 - (v - lo) / (hi - lo)) * (h - 36);
+    const off = HIST - hist.length;
+    cx.strokeStyle = "rgba(255,255,255,.08)"; cx.lineWidth = 1;
+    cx.fillStyle = "#8d92b3"; cx.font = "500 12px Rubik, sans-serif"; cx.textAlign = "left"; cx.textBaseline = "middle";
+    for (let k = 0; k <= 3; k++) {
+      const v = lo + (hi - lo) * (k / 3), y = Y(v);
+      cx.beginPath(); cx.moveTo(10, y); cx.lineTo(w - right, y); cx.stroke();
+      cx.fillText(price$(v), w - right + 6, y);
+    }
+    const upTrend = hist[hist.length - 1] >= hist[0], col = upTrend ? "#3ddc84" : "#ff6b70";
+    const path = () => { cx.beginPath(); hist.forEach((v, i) => i ? cx.lineTo(X(i + off), Y(v)) : cx.moveTo(X(i + off), Y(v))); };
+    const grad = cx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, upTrend ? "rgba(61,220,132,.28)" : "rgba(255,107,112,.28)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    path(); cx.lineTo(X(HIST - 1), h - 24); cx.lineTo(X(off), h - 24); cx.closePath(); cx.fillStyle = grad; cx.fill();
+    path(); cx.strokeStyle = col; cx.lineWidth = 2.5; cx.lineJoin = "round"; cx.stroke();
+    cx.fillStyle = col; cx.beginPath(); cx.arc(X(HIST - 1), Y(hist[hist.length - 1]), 4, 0, 7); cx.fill();
+    cx.fillStyle = "#8d92b3"; cx.textAlign = "left"; cx.fillText("3 min ago", 10, h - 11); cx.textAlign = "right"; cx.fillText("now", w - right, h - 11);
+  }
+  const chartRO = new ResizeObserver(fitChart); chartRO.observe(cv);
+
+  // ---------- Tabs ----------
+  document.querySelector("[role=tablist]").addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    view = b.dataset.v;
+    document.querySelectorAll("[role=tab]").forEach(x => x.setAttribute("aria-selected", x === b));
+    const market = view === "stock" || view === "crypto";
+    $("vBiz").hidden = view !== "biz"; $("vMarket").hidden = !market; $("vCasino").hidden = view !== "casino"; $("vBoard").hidden = view !== "board";
+    $("news").hidden = view !== "stock";
+    if (market) {
+      amtIn.value = ""; amtIn.dataset.all = ""; mode = "buy"; buildList();
+      document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.m === "buy"));
+    }
+    refresh(); fitChart();
+  });
+
+  // ---------- Stock news ----------
+  // Every 15 to 35 seconds a headline appears about one stock. 5 seconds later the stock moves:
+  // up for good news, down for bad news. NEWS_GOOD is the chance a headline is good news.
+  const NEWS_GOOD = .7, NEWS_DELAY = 5;
+  const GOOD = ["{n} signs a huge new deal", "{n} sales beat everyone's guesses", "Everyone is talking about {n}'s new product", "{n} wins a big award", "{n} opens 100 new locations", "Famous athlete says {n} is their favourite", "{n} invents something amazing"];
+  const BAD = ["{n} has to recall a product", "{n} misses its sales target", "{n}'s boss quits suddenly", "Customers complain about {n}", "{n} loses a big customer", "A storm slows down {n}"];
+  const news = [], upcoming = [];
+  let simSec = 0, nextNews = 8;
+  function makeNews() {
+    const stocks = ASSETS.filter(a => a.kind === "stock"), a = stocks[Math.floor(Math.random() * stocks.length)];
+    const good = Math.random() < NEWS_GOOD, pool = good ? GOOD : BAD;
+    const j = good ? .06 + Math.random() * .1 : -(.05 + Math.random() * .08);
+    news.unshift({ text: pool[Math.floor(Math.random() * pool.length)].replace("{n}", a.name), id: a.id, sym: a.sym, good, t: Date.now() });
+    news.length = Math.min(news.length, 4);
+    upcoming.push({ id: a.id, at: simSec + NEWS_DELAY, j });
+  }
+  function newsTick() {
+    simSec++;
+    if (--nextNews <= 0) { makeNews(); nextNews = 15 + Math.floor(Math.random() * 21); }
+    for (let i = upcoming.length - 1; i >= 0; i--) {
+      const u = upcoming[i]; if (u.at > simSec) continue;
+      upcoming.splice(i, 1);
+      const a = A(u.id); S.a[u.id].x += u.j;
+      if (S.a[u.id].held > 0) toast(`${a.name} ${u.j > 0 ? "rose" : "fell"} ${pct(Math.exp(u.j) - 1)} after the news!`);
+    }
+  }
+  let newsShown = null;
+  function renderNews() {
+    const ul = $("newsList");
+    const key = news.map(n => n.t).join();
+    if (key !== newsShown) {
+      const first = newsShown === null ? -1 : 0;
+      newsShown = key;
+      ul.innerHTML = news.length ? news.map((n, i) => `<li class="${i === first ? "fresh" : ""}" data-id="${n.id}" title="Show ${n.sym}" style="cursor:pointer"><span class="tagn ${n.good ? "good" : "bad"}">${n.good ? "Good news" : "Bad news"} · ${n.sym}</span><span>${n.text}</span><span class="age"></span></li>`).join("")
+        : `<li><span></span><span class="note">Waiting for the next headline...</span><span></span></li>`;
+    }
+    ul.querySelectorAll(".age").forEach((el, i) => { const s = Math.round((Date.now() - news[i].t) / 1000); setText(el, s < 2 ? "just now" : s < 60 ? `${s}s ago` : `${Math.floor(s / 60)}m ago`); });
+  }
+
+  $("newsList").addEventListener("click", e => {
+    const li = e.target.closest("li[data-id]"); if (!li) return;
+    sel.stock = li.dataset.id;
+    alist.querySelectorAll(".asset").forEach(x => x.setAttribute("aria-pressed", x.dataset.id === sel.stock));
+    amtIn.value = ""; amtIn.dataset.all = ""; mode = "buy";
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.m === "buy"));
+    renderDetail(); drawChart();
+  });
+
+  // ---------- Casino: Blackjack ----------
+  // Standard rules: 6 decks, dealer stands on all 17s, blackjack pays 3 to 2, dealer checks for blackjack,
+  // insurance when the dealer shows an Ace, double on any first two cards, split pairs up to 4 hands
+  // (split Aces get one card each), double after split allowed.
+  const SUITS = [["♠", 0], ["♥", 1], ["♦", 1], ["♣", 0]], RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+  const MIN_BET = 10;
+  let BJ, rigged = null;
+  function bjReset() { BJ = { shoe: BJ ? BJ.shoe : [], phase: "bet", bet: 0, hands: [], dealer: [], active: 0, ins: 0, msg: "Pick your bet, then press Deal.", reveal: false }; }
+  bjReset();
+  function newShoe() {
+    const shoe = [];
+    for (let d = 0; d < 6; d++) for (const [su, red] of SUITS) for (const rk of RANKS) shoe.push({ rk, su, red });
+    for (let i = shoe.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shoe[i], shoe[j]] = [shoe[j], shoe[i]]; }
+    BJ.shoe = shoe;
+  }
+  function draw() {
+    if (rigged && rigged.length) { const rk = rigged.shift(); return { rk, su: "♠", red: 0, t: Date.now() }; }
+    if (!BJ.shoe.length) newShoe();
+    return Object.assign({}, BJ.shoe.pop(), { t: Date.now() });
+  }
+  const cardVal = c => c.rk === "A" ? 11 : "JQK".includes(c.rk) || c.rk === "10" ? 10 : +c.rk;
+  function total(cards) {
+    let t = 0, aces = 0;
+    for (const c of cards) { t += cardVal(c); if (c.rk === "A") aces++; }
+    while (t > 21 && aces) { t -= 10; aces--; }
+    return { t, soft: aces > 0 };
+  }
+  const isBJ = h => h.cards.length === 2 && !h.split && total(h.cards).t === 21;
+  const dealerBJ = () => BJ.dealer.length === 2 && total(BJ.dealer).t === 21;
+  const casinoOpen = () => (bst("casino")?.n || 0) > 0;
+  const take = amt => { S.cash -= amt; S.bjPending += amt; };
+
+  function deal() {
+    if (BJ.phase !== "bet" && BJ.phase !== "done") return;
+    const bet = BJ.bet;
+    if (bet < MIN_BET || bet > S.cash) return;
+    if (BJ.shoe.length < 60) newShoe();
+    take(bet);
+    BJ.hands = [{ cards: [], bet, done: false, split: false, res: "" }];
+    BJ.dealer = []; BJ.active = 0; BJ.ins = 0; BJ.reveal = false;
+    const h = BJ.hands[0];
+    h.cards.push(draw()); BJ.dealer.push(draw()); h.cards.push(draw()); BJ.dealer.push(draw());
+    if (BJ.dealer[0].rk === "A" && S.cash >= bet / 2 && !isBJ(h)) { BJ.phase = "insurance"; BJ.msg = "Insurance pays 2 to 1 if the dealer has Blackjack."; }
+    else peek();
+    save(); renderCasino();
+  }
+  function insurance(yes) {
+    if (BJ.phase !== "insurance") return;
+    if (yes) { BJ.ins = BJ.hands[0].bet / 2; take(BJ.ins); }
+    peek(); save(); renderCasino();
+  }
+  function peek() {
+    const up = cardVal(BJ.dealer[0]);
+    if ((up >= 10) && dealerBJ()) { BJ.reveal = true; return settle(); }
+    if (isBJ(BJ.hands[0])) { BJ.reveal = true; return settle(); }
+    if (BJ.ins) BJ.msg = "No Blackjack for the dealer. Insurance lost.";
+    else BJ.msg = "Hit or stand?";
+    BJ.phase = "play";
+    if (total(BJ.hands[0].cards).t === 21) nextHand();
+  }
+  const cur = () => BJ.hands[BJ.active];
+  function hit() {
+    if (BJ.phase !== "play") return;
+    const h = cur(); h.cards.push(draw());
+    const t = total(h.cards).t;
+    if (t > 21) { h.done = true; h.res = "Bust"; nextHand(); }
+    else if (t === 21) nextHand();
+    renderCasino();
+  }
+  function stand() { if (BJ.phase === "play") { nextHand(); renderCasino(); } }
+  function canDouble() { const h = cur(); return BJ.phase === "play" && h && h.cards.length === 2 && S.cash >= h.bet; }
+  function canSplit() { const h = cur(); return BJ.phase === "play" && h && h.cards.length === 2 && cardVal(h.cards[0]) === cardVal(h.cards[1]) && BJ.hands.length < 4 && S.cash >= h.bet; }
+  function double() {
+    if (!canDouble()) return;
+    const h = cur(); take(h.bet); h.bet *= 2; h.cards.push(draw());
+    if (total(h.cards).t > 21) h.res = "Bust";
+    nextHand(); save(); renderCasino();
+  }
+  function split() {
+    if (!canSplit()) return;
+    const h = cur(), aces = h.cards[0].rk === "A";
+    take(h.bet);
+    const h2 = { cards: [h.cards.pop()], bet: h.bet, done: false, split: true, res: "" };
+    h.split = true;
+    BJ.hands.splice(BJ.active + 1, 0, h2);
+    h.cards.push(draw()); h2.cards.push(draw());
+    if (aces) { h2.done = true; nextHand(); }
+    else if (total(h.cards).t === 21) nextHand();
+    save(); renderCasino();
+  }
+  function nextHand() {
+    cur() && (cur().done = true);
+    while (BJ.active < BJ.hands.length && BJ.hands[BJ.active].done) BJ.active++;
+    if (BJ.active < BJ.hands.length) {
+      BJ.msg = BJ.hands.length > 1 ? `Hand ${BJ.active + 1}: hit or stand?` : "Hit or stand?";
+      if (total(cur().cards).t === 21) return nextHand();
+      return;
+    }
+    dealerTurn();
+  }
+  function dealerTurn() {
+    BJ.phase = "dealer"; BJ.reveal = true; BJ.msg = "Dealer's turn...";
+    const live = BJ.hands.some(h => total(h.cards).t <= 21);
+    const step = () => {
+      if (live && total(BJ.dealer).t < 17) { BJ.dealer.push(draw()); renderCasino(); setTimeout(step, 550); }
+      else { settle(); renderCasino(); }
+    };
+    renderCasino(); setTimeout(step, 550);
+  }
+  function settle() {
+    const d = total(BJ.dealer).t, dBJ = dealerBJ();
+    let back = 0, staked = 0;
+    if (BJ.ins) { staked += BJ.ins; if (dBJ) back += BJ.ins * 3; }
+    for (const h of BJ.hands) {
+      const p = total(h.cards).t; staked += h.bet;
+      if (p > 21) h.res = "Bust";
+      else if (isBJ(h) && !dBJ) { h.res = "Blackjack!"; back += h.bet * 2.5; }
+      else if (dBJ && !isBJ(h)) h.res = "Dealer Blackjack";
+      else if (isBJ(h) && dBJ) { h.res = "Push"; back += h.bet; }
+      else if (d > 21 || p > d) { h.res = "Win"; back += h.bet * 2; }
+      else if (p === d) { h.res = "Push"; back += h.bet; }
+      else h.res = "Lose";
+    }
+    S.cash += back; S.bjPending = 0;
+    const net = back - staked;
+    BJ.msg = net > 0 ? `You won ${fmt(net)}!` : net < 0 ? `You lost ${fmt(-net)}.` : BJ.ins && dBJ ? "Dealer has Blackjack, but your insurance paid. You break even." : "Push. You get your bet back.";
+    BJ.phase = "done"; BJ.active = -1;
+    if (BJ.bet > S.cash) BJ.bet = Math.floor(S.cash / 10) * 10;
+    save(); refresh();
+  }
+
+  const cardHTML = (c, hide) => hide ? `<div class="card back" aria-label="Face-down card"></div>`
+    : `<div class="card${c.red ? " red" : ""}${Date.now() - c.t < 350 ? " new" : ""}" aria-label="${c.rk} of ${{ "♠": "spades", "♥": "hearts", "♦": "diamonds", "♣": "clubs" }[c.su]}"><span class="rk">${c.rk}</span><span class="st">${c.su}</span></div>`;
+  function renderCasino() {
+    const open = casinoOpen() || BJ.phase !== "bet";
+    $("casinoLocked").hidden = open; $("casinoOpen").hidden = !open;
+    if (!open) return;
+    const playing = BJ.phase === "play" || BJ.phase === "insurance" || BJ.phase === "dealer";
+    setHTML($("dCards"), BJ.dealer.map((c, i) => cardHTML(c, i === 1 && !BJ.reveal)).join(""));
+    const dt = BJ.dealer.length ? (BJ.reveal ? total(BJ.dealer).t : cardVal(BJ.dealer[0])) : "";
+    setText($("dTotal"), dt === "" ? "" : `· ${dt}`);
+    setHTML($("pHands"), BJ.hands.map((h, i) => {
+      const t = total(h.cards);
+      const res = h.res ? `<div class="res" style="color:${/Win|Blackjack!/.test(h.res) ? "#9ff0c9" : h.res === "Push" ? "#fff" : "#ffb3b6"}">${h.res}</div>` : `<div class="res"></div>`;
+      return `<div class="hand${i === BJ.active && BJ.phase === "play" ? " on" : ""}"><div class="lbl"><b>${t.t}</b>${t.soft && t.t < 21 ? " (soft)" : ""} · bet ${fmt(h.bet)}</div><div class="cards">${h.cards.map(c => cardHTML(c)).join("")}</div>${res}</div>`;
+    }).join(""));
+    setText($("bjMsg"), BJ.msg);
+    $("betGrp").hidden = playing; $("insGrp").hidden = BJ.phase !== "insurance"; $("playGrp").hidden = BJ.phase !== "play";
+    setText($("betAmt"), fmt(BJ.bet));
+    setText($("insAmt"), fmt((BJ.hands[0]?.bet || 0) / 2));
+    document.querySelectorAll(".chipb").forEach(b => b.disabled = BJ.bet + +b.dataset.c > S.cash);
+    $("dealBtn").disabled = BJ.bet < MIN_BET || BJ.bet > S.cash || !casinoOpen();
+    setText($("dealBtn"), BJ.phase === "done" ? "Deal again" : "Deal");
+    $("dblBtn").disabled = !canDouble(); $("splitBtn").disabled = !canSplit();
+  }
+  $("betGrp").addEventListener("click", e => {
+    const c = e.target.closest(".chipb"); if (!c) return;
+    if (BJ.bet + +c.dataset.c <= S.cash) BJ.bet += +c.dataset.c;
+    renderCasino();
+  });
+  $("betClear").addEventListener("click", () => { BJ.bet = 0; renderCasino(); });
+  $("dealBtn").addEventListener("click", deal);
+  $("insYes").addEventListener("click", () => insurance(true));
+  $("insNo").addEventListener("click", () => insurance(false));
+  $("hitBtn").addEventListener("click", hit);
+  $("standBtn").addEventListener("click", stand);
+  $("dblBtn").addEventListener("click", double);
+  $("splitBtn").addEventListener("click", split);
+
+  // ---------- Money board ----------
+  const invested = () => ASSETS.reduce((s, a) => s + S.a[a.id].held * price(a.id), 0);
+  const ready = () => BIZ.reduce((s, b) => s + (bst(b.id)?.ready || 0), 0);
+  const bizValue = () => BIZ.reduce((s, b) => s + (bst(b.id)?.spent || 0), 0);
+  function refresh() {
+    setText($("bCash"), fmt(S.cash)); setText($("bClaim"), fmt(ready()));
+    setText($("bInv"), fmt(invested())); setText($("bNet"), fmt(S.cash + ready() + invested() + bizValue()));
+    $("claimAll").disabled = ready() < 1;
+    if (view === "biz") renderBiz();
+    else if (view === "casino") renderCasino();
+    else if (view === "board") renderBoard();
+    else { renderList(); renderDetail(); if (view === "stock") renderNews(); }
+  }
+
+  let toastT = 0;
+  function toast(t) {
+    const el = $("toast"); el.textContent = t; el.hidden = false; el.style.opacity = 1;
+    clearTimeout(toastT); toastT = setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.hidden = true, 400); }, 2800);
+  }
+
+  // ---------- Saving ----------
+  // Saves every 2 seconds, after every buy, sell and claim, and when the page is closed or hidden.
+  // The save before is kept as a backup, so a broken save falls back to it.
+  // Each player profile has its own save. The list of players on this computer is kept under PROFILES_KEY.
+  let lastSave = 0, SAVE_KEY = null, profile = null;
+  function save() {
+    if (!SAVE_KEY) return;
+    S.saved = Date.now(); S.name = profile.name;
+    try {
+      const old = localStorage.getItem(SAVE_KEY);
+      if (old) localStorage.setItem(SAVE_KEY + "-backup", old);
+      localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+      lastSave = Date.now();
+    } catch (e) { lastSave = -1; }
+  }
+  function valid(d) {
+    return d && d.v === 2 && typeof d.cash === "number" && isFinite(d.cash) && d.a && d.biz && typeof d.saved === "number";
+  }
+  function useSave(d) {
+    const s = fresh();
+    s.cash = d.cash; s.saved = d.saved; s.bjPending = +d.bjPending || 0;
+    for (const b of BIZ) { const o = d.biz[b.id]; if (o && o.n > 0) s.biz[b.id] = { n: o.n | 0, last: +o.last || Date.now(), ready: +o.ready || 0, spent: +o.spent || (o.n | 0) * b.cost }; }
+    for (const a of ASSETS) { const o = d.a[a.id]; if (o && isFinite(o.t) && isFinite(o.x)) Object.assign(s.a[a.id], { t: o.t, x: o.x, hist: Array.isArray(o.hist) ? o.hist.slice(-HIST) : [], held: +o.held || 0, cost: +o.cost || 0 }); }
+    return s;
+  }
+  function load(baseKey) {
+    for (const key of [baseKey, baseKey + "-backup"]) {
+      try { const d = JSON.parse(localStorage.getItem(key)); if (valid(d)) return useSave(d); } catch (e) {}
+    }
+    return null;
+  }
+
+  // Catches up on everything that happened while the game was closed
+  function catchUp(since) {
+    const away = Math.max(0, (Date.now() - since) / 1000);
+    if (away < 2) return null;
+    const before = invested();
+    // move prices in up to 600 steps across the time away; the last 180 go on the chart
+    const steps = Math.min(600, Math.ceil(away)), dt = away / steps;
+    for (let i = 0; i < steps; i++) stepMarkets(dt, i >= steps - HIST, false);
+    const made = accrue(Date.now());
+    return { away, made, inv: invested() - before };
+  }
+  function welcome(rep) {
+    if (!rep || rep.away < 60 || (rep.made < 1 && !ASSETS.some(a => S.a[a.id].held > 0))) return;
+    const holds = ASSETS.some(a => S.a[a.id].held > 0);
+    showModal(`
+      <h2 id="mTitle">Welcome back!</h2>
+      <p>You were away for ${time(rep.away)}.</p>
+      <ul>
+        <li>Your businesses made <b>${fmt(rep.made)}</b>. It is ready to claim.</li>
+        ${holds ? `<li>Your investments ${rep.inv >= 0 ? "went up" : "went down"} by <b class="${rep.inv >= 0 ? "up" : "down"}">${fmt(Math.abs(rep.inv))}</b>.</li>` : ""}
+      </ul>
+      <div class="btns"><button class="btn gold" type="button" data-close="claim">Claim all</button><button class="btn ghost" type="button" data-close>OK</button></div>`);
+  }
+
+  // ---------- Pop-up box ----------
+  const modal = $("modal"), mBox = $("mBox");
+  function showModal(html) { mBox.innerHTML = html; modal.hidden = false; mBox.querySelector("button")?.focus(); }
+  let modalLocked = false; // the player picker can't be closed until a player is chosen
+  modal.addEventListener("click", e => {
+    const b = e.target.closest("[data-close]");
+    if (!b && e.target !== modal) return;
+    if (modalLocked) return;
+    modal.hidden = true;
+    if (b && b.dataset.close === "claim") $("claimAll").click();
+  });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !modalLocked) modal.hidden = true; });
+
+  $("codeBtn").addEventListener("click", () => {
+    save();
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    showModal(`
+      <h2 id="mTitle">Save code</h2>
+      <p>Your game saves by itself in this browser. Copy this code to keep a backup, or paste a code here to load a game on another computer.</p>
+      <textarea id="codeBox" aria-label="Save code" spellcheck="false"></textarea>
+      <div class="btns">
+        <button class="btn" type="button" id="copyCode">Copy code</button>
+        <button class="btn ghost" type="button" id="loadCode">Load pasted code</button>
+        <button class="btn ghost" type="button" data-close>Close</button>
+      </div>
+      <p class="note" id="codeMsg"></p>`);
+    $("codeBox").value = code;
+    $("copyCode").onclick = async () => {
+      const box = $("codeBox"); box.select();
+      try { await navigator.clipboard.writeText(box.value); $("codeMsg").textContent = "Copied! Paste it somewhere safe."; }
+      catch (e) { $("codeMsg").textContent = "Copying is blocked here. The code is selected: press Ctrl+C (or Cmd+C) to copy it."; }
+    };
+    $("loadCode").onclick = () => {
+      try {
+        const d = JSON.parse(decodeURIComponent(escape(atob($("codeBox").value.trim()))));
+        if (!valid(d)) throw 0;
+        S = useSave(d);
+        const rep = catchUp(S.saved);
+        save(); refresh(); modal.hidden = true;
+        toast("Game loaded!"); welcome(rep);
+      } catch (e) { $("codeMsg").textContent = "That code doesn't look right. Check you copied all of it."; }
+    };
+  });
+
+  let armed = 0;
+  $("resetBtn").addEventListener("click", e => {
+    const b = e.currentTarget;
+    if (!armed) { b.textContent = "Click again to delete everything"; armed = setTimeout(() => { armed = 0; b.textContent = "Start over"; }, 4000); return; }
+    clearTimeout(armed); armed = 0; b.textContent = "Start over"; b.blur();
+    S = fresh(); for (let i = 0; i < HIST; i++) stepMarkets(1, true, false);
+    bjReset(); save(); pushScore(true); if (view === "stock" || view === "crypto") buildList(); refresh(); drawChart(); toast("Fresh start with $10,000!");
+  });
+
+  // ---------- Players ----------
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  function getProfiles() {
+    try { const p = JSON.parse(store.get(PROFILES_KEY)); if (p && Array.isArray(p.list)) return p; } catch (e) {}
+    return { list: [], last: null };
+  }
+  const putProfiles = p => store.set(PROFILES_KEY, JSON.stringify(p));
+  // Names show to everyone on the leaderboard, so keep them simple and school-friendly
+  const BAD_PART = ["fuck", "shit", "bitch", "cunt", "nigg", "fag", "porn", "slut", "whore", "bastard", "penis", "vagina", "dick"];
+  const BAD_WORD = ["ass", "hell", "damn", "crap", "piss", "sex", "poop", "butt", "kill", "die"];
+  function nameProblem(n) {
+    if (n.length < 2) return "Your name needs at least 2 letters.";
+    if (n.length > 16) return "Keep your name to 16 letters or less.";
+    if (!/^[A-Za-z0-9 _.-]+$/.test(n)) return "Use only letters, numbers and spaces.";
+    const flat = n.toLowerCase().replace(/[^a-z]/g, ""), words = n.toLowerCase().split(/[^a-z]+/);
+    if (BAD_PART.some(w => flat.includes(w)) || words.some(w => BAD_WORD.includes(w))) return "Please pick a different name.";
+    return "";
+  }
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function usePlayer(p) {
+    if (SAVE_KEY) save();
+    profile = p; SAVE_KEY = PLAYER_KEY + p.id;
+    const P = getProfiles(); P.last = p.id; putProfiles(P);
+    const loaded = load(SAVE_KEY);
+    let rep = null;
+    if (loaded) { S = loaded; rep = catchUp(S.saved); }
+    else { S = fresh(); for (let i = 0; i < HIST; i++) stepMarkets(1, true, false); }
+    if (S.bjPending > 0) { const back = S.bjPending; S.cash += back; S.bjPending = 0; setTimeout(() => toast(`Your unfinished Blackjack hand was cancelled. ${fmt(back)} returned.`), 300); }
+    bjReset();
+    setText($("pName"), p.name);
+    modalLocked = false; modal.hidden = true;
+    save();
+    if (view === "stock" || view === "crypto") buildList();
+    refresh(); drawChart(); boardDirty = true;
+    pushScore(true);
+    if (rep) welcome(rep); else if (!loaded) toast(`Welcome, ${p.name}! You have $10,000 to start.`);
+  }
+
+  let delArmed = null;
+  function pickPlayer(locked) {
+    const P = getProfiles();
+    const legacy = !P.list.length && load(LEGACY_KEY);
+    modalLocked = locked || !profile;
+    showModal(`
+      <h2 id="mTitle">${legacy ? "Name your player" : P.list.length ? "Who's playing?" : "Start a new game"}</h2>
+      ${legacy ? `<p>Your saved game needs a player name. It shows on the leaderboard, so everyone can see it.</p>`
+        : P.list.length ? `<div class="plist">${P.list.map(x => `<div class="prow"><button class="btn ghost" type="button" data-pick="${esc(x.id)}">${esc(x.name)}${profile && profile.id === x.id ? " (playing now)" : ""}</button><button class="btn ghost sm" type="button" data-del="${esc(x.id)}">${delArmed === x.id ? "Sure? Delete" : "Delete"}</button></div>`).join("")}</div><p class="note">Or start a new game with a new player:</p>`
+        : `<p>Pick a player name. It shows on the leaderboard, so everyone can see it. Don't use your full real name.</p>`}
+      <form class="nform" id="newForm">
+        <input id="newName" maxlength="16" placeholder="Player name" autocomplete="off" aria-label="Player name">
+        <button class="btn" type="submit">${legacy ? "Keep playing" : "Start with $10,000"}</button>
+      </form>
+      <p class="nmsg" id="nameMsg" role="alert"></p>
+      ${modalLocked ? "" : `<div class="btns"><button class="btn ghost" type="button" data-close>Cancel</button></div>`}`);
+    if (!P.list.length) $("newName").focus();
+    $("newForm").onsubmit = e => {
+      e.preventDefault();
+      const name = $("newName").value.trim().replace(/\s+/g, " "), problem = nameProblem(name);
+      if (problem) { $("nameMsg").textContent = problem; return; }
+      const p = { id: newId(), name }, list = getProfiles();
+      list.list.push(p); putProfiles(list);
+      if (legacy) { // move the old save into this player
+        const old = store.get(LEGACY_KEY); if (old) store.set(PLAYER_KEY + p.id, old);
+        store.del(LEGACY_KEY); store.del(LEGACY_KEY + "-backup");
+      }
+      usePlayer(p);
+    };
+    mBox.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => {
+      const p = getProfiles().list.find(x => x.id === b.dataset.pick);
+      if (!p) return;
+      if (profile && profile.id === p.id) { modalLocked = false; modal.hidden = true; return; }
+      usePlayer(p);
+    });
+    mBox.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+      const id = b.dataset.del;
+      if (delArmed !== id) { delArmed = id; setTimeout(() => { if (delArmed === id) delArmed = null; }, 4000); return pickPlayer(locked); }
+      delArmed = null;
+      const list = getProfiles(); list.list = list.list.filter(x => x.id !== id); putProfiles(list);
+      store.del(PLAYER_KEY + id); store.del(PLAYER_KEY + id + "-backup");
+      removeScore(id);
+      if (profile && profile.id === id) { profile = null; SAVE_KEY = null; setText($("pName"), "nobody yet"); }
+      pickPlayer(!profile);
+    });
+  }
+  $("switchBtn").addEventListener("click", () => pickPlayer(false));
+
+  // ---------- Leaderboard ----------
+  // Online: every signed-in player's scores live in one shared "scores/<their id>" document (they can only write their own).
+  // If the online board isn't available, the board shows the players saved on this computer instead.
+  const netWorth = () => S.cash + ready() + invested() + bizValue();
+  let db = null, me = null, online = "waiting", rows = [], myRemote = null, gotFresh = false, lastPush = { t: 0, w: -1 }, boardDirty = true, boardAt = 0;
+  (async () => {
+    try {
+      const c = window.claude;
+      if (!c || !c.use) { online = "off"; boardDirty = true; return; }
+      const [d, u] = await Promise.all([c.use("db"), c.use("user")]);
+      if (!d || !u) { online = "off"; boardDirty = true; return; }
+      db = d; me = await u.id(); online = "loading"; boardDirty = true;
+      const fail = setTimeout(() => { if (online === "loading") { online = "error"; boardDirty = true; } }, 10000);
+      db.collection("scores").onSnapshot(snap => {
+        clearTimeout(fail);
+        const list = [];
+        for (const doc of snap.docs) {
+          const v = doc.data() || {}, ps = v.profiles && typeof v.profiles === "object" ? v.profiles : {};
+          if (doc.id === me && !(snap.metadata && snap.metadata.fromCache)) { myRemote = v; gotFresh = true; }
+          for (const pid of Object.keys(ps)) {
+            const x = ps[pid];
+            if (x && typeof x.name === "string" && isFinite(x.worth)) list.push({ uid: doc.id, pid, name: x.name.slice(0, 16), worth: +x.worth });
+          }
+        }
+        if (!(snap.metadata && snap.metadata.fromCache)) gotFresh = true;
+        list.sort((a, b) => b.worth - a.worth);
+        rows = list; online = "on"; boardDirty = true;
+        pushScore(false);
+      }, () => { clearTimeout(fail); online = "error"; boardDirty = true; });
+    } catch (e) { online = "off"; boardDirty = true; }
+  })();
+  let pushing = false;
+  async function writeMine(change) {
+    if (!db || !me || !gotFresh || pushing) return false;
+    pushing = true;
+    try {
+      const profiles = Object.assign({}, myRemote && myRemote.profiles || {});
+      change(profiles);
+      await db.doc("scores/" + me).set({ profiles });
+      myRemote = { profiles };
+      return true;
+    } catch (e) { return false; } finally { pushing = false; }
+  }
+  // sends your score at most every 15 seconds, and only when it changed
+  function pushScore(force) {
+    if (!profile || !db) return;
+    const w = Math.floor(netWorth()), now = Date.now();
+    if (!force && (now - lastPush.t < 15000 || w === lastPush.w)) return;
+    lastPush = { t: now, w };
+    const p = profile;
+    writeMine(ps => { ps[p.id] = { name: p.name, worth: w, t: now }; });
+  }
+  function removeScore(pid) { writeMine(ps => { delete ps[pid]; }); }
+
+  function localRows() {
+    return getProfiles().list.map(p => {
+      if (profile && p.id === profile.id) return { uid: "local", pid: p.id, name: p.name, worth: netWorth() };
+      const d = load(PLAYER_KEY + p.id); if (!d) return null;
+      const keep = S; S = d; const w = netWorth(); S = keep; // reuse the same maths on the saved game
+      return { uid: "local", pid: p.id, name: p.name, worth: w };
+    }).filter(Boolean).sort((a, b) => b.worth - a.worth);
+  }
+  function renderBoard() {
+    if (!boardDirty && Date.now() - boardAt < 1000) return;
+    boardDirty = false; boardAt = Date.now();
+    const useLocal = online !== "on";
+    let list = useLocal ? localRows() : rows.slice();
+    if (!useLocal && profile) { // show your own score live, not the last one sent
+      const mine = list.find(r => r.uid === me && r.pid === profile.id);
+      if (mine) mine.worth = netWorth(); else list.push({ uid: me, pid: profile.id, name: profile.name, worth: netWorth() });
+      list.sort((a, b) => b.worth - a.worth);
+    }
+    const isMe = r => profile && r.pid === profile.id && (useLocal || r.uid === me);
+    const top = list.slice(0, 25), myIdx = list.findIndex(isMe);
+    let html = top.map((r, i) => `<li class="${isMe(r) ? "me" : ""}"><span class="rk">#${i + 1}</span><span class="nm">${esc(r.name)}${isMe(r) ? " <small>(you)</small>" : ""}</span><span class="w">${fmt(r.worth)}</span></li>`).join("");
+    if (myIdx >= 25) html += `<li class="me"><span class="rk">#${myIdx + 1}</span><span class="nm">${esc(list[myIdx].name)} <small>(you)</small></span><span class="w">${fmt(list[myIdx].worth)}</span></li>`;
+    setHTML($("lb"), html || `<li><span></span><span class="nm"><small>No players yet.</small></span><span></span></li>`);
+    setText($("lbNote"), {
+      on: "Everyone who plays Tiny Tycoon here shows up on this board. Scores update every few seconds.",
+      loading: "Loading the online leaderboard...",
+      waiting: "Connecting to the online leaderboard...",
+      error: "The online leaderboard couldn't load right now, so this shows the players on this computer.",
+      off: "This board shows the players on this computer. The shared class leaderboard is on the claude.ai version of Tim's Games."
+    }[online]);
+  }
+
+  // ---------- Start ----------
+  S = fresh(); for (let i = 0; i < HIST; i++) stepMarkets(1, true, false);
+  {
+    const P = getProfiles(), last = P.list.find(x => x.id === P.last) || (P.list.length === 1 ? P.list[0] : null);
+    if (last) usePlayer(last); else { refresh(); pickPlayer(true); }
+  }
+
+  let tick = performance.now(), acc = 0;
+  function loop(now) {
+    acc += Math.min(5, (now - tick) / 1000); tick = now;
+    let moved = false;
+    while (acc >= 1) { acc -= 1; newsTick(); stepMarkets(1, true, true); moved = true; }
+    accrue(Date.now());
+    refresh();
+    if (moved) drawChart();
+    if (lastSave !== -1 && Date.now() - lastSave > 2000) save();
+    pushScore(false);
+    setText($("saveInfo"), lastSave === -1 ? "Saving is blocked in this browser. Use Save code to keep your game." : "Saved automatically");
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  // coming back to the tab after a while catches up just like a fresh visit
+  addEventListener("visibilitychange", () => {
+    if (document.hidden) { save(); return; }
+    if (!profile) return;
+    const rep = catchUp(S.saved); tick = performance.now(); acc = 0; refresh(); drawChart(); welcome(rep); save();
+  });
+  addEventListener("pagehide", save);
+  window.__tycoon = { get S() { return S; }, get profile() { return profile; }, set(v) { S = useSave(v); if (view === "stock" || view === "crypto") buildList(); refresh(); drawChart(); }, BJ: () => BJ, rig: cards => { rigged = cards.slice(); }, news: () => makeNews() }; // for testing
+}
+</script>
+<script>
+{
+  // Fullscreen button: uses the browser's real fullscreen, or fills the window if that is blocked
+  const target = document.querySelector(".housing"), btn = document.getElementById("fullBtn");
+  const isOn = () => target.classList.contains("full") || document.fullscreenElement === target;
+  const sync = () => { btn.textContent = isOn() ? "Exit fullscreen" : "Fullscreen"; dispatchEvent(new Event("resize")); };
+  btn.addEventListener("click", async () => {
+    btn.blur();
+    if (isOn()) {
+      if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) {} }
+      target.classList.remove("full"); document.body.style.overflow = ""; sync(); return;
+    }
+    try { await target.requestFullscreen(); } catch (e) { target.classList.add("full"); document.body.style.overflow = "hidden"; }
+    sync();
+  });
+  document.addEventListener("fullscreenchange", sync);
+}
+</script>
+</body>
+</html>

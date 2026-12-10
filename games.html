@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tim's Games Library</title>
+<meta name="claude:search" content="Game library page of a school arcade website. Students search and filter a grid of arcade game cards by type; each card shows a real screenshot of the game, its type, player count, controls and a short description. Clean white layout like a small browser games portal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== Top bar (same on every page) ===== -->
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span class="logo-icon"></span>Tim's Games</a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="games.html" aria-current="page">Games</a>
+    </nav>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>Game library</h1>
+        <p>Every game on the site. Click a card to play.</p>
+      </div>
+    </div>
+
+    <div class="tools">
+      <label for="search" class="sr">Search games</label>
+      <input id="search" type="search" placeholder="Search games" autocomplete="off">
+      <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
+    </div>
+
+    <div class="grid" id="library"></div>
+    <p class="empty" id="empty" hidden>No games match that search yet.</p>
+    <p class="note" id="summary"></p>
+  </div>
+</main>
+
+<footer class="band foot">
+  <div class="wrap">
+    <p>Tim's Games, made for our school.</p>
+    <p><a href="index.html">Home</a></p>
+  </div>
+</footer>
+
+<script src="games.js"></script>
+<script src="site.js"></script>
+<script>
+{
+  const games = window.GAMES || [];
+  const search = document.getElementById("search");
+  const chips = document.getElementById("chips");
+  const library = document.getElementById("library");
+  const empty = document.getElementById("empty");
+  let type = "All";
+
+  document.querySelector(".logo-icon").innerHTML = spriteSVG("alien", "#2b4bf2");
+
+  // Filter buttons come from the types used in games.js
+  const types = ["All", ...new Set(games.map(g => g.type))];
+  chips.innerHTML = types.map(t =>
+    `<button class="chip" type="button" data-t="${esc(t)}" aria-pressed="${t === type}">${esc(t)}</button>`
+  ).join("");
+
+  function show() {
+    const q = search.value.trim().toLowerCase();
+    const list = games.filter(g =>
+      (type === "All" || g.type === type) &&
+      (g.title + " " + g.blurb + " " + (g.players || "")).toLowerCase().includes(q)
+    );
+    library.innerHTML = list.map(gameCard).join("");
+    empty.hidden = list.length > 0;
+    chips.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === type));
+  }
+
+  chips.addEventListener("click", e => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    type = b.dataset.t;
+    show();
+  });
+  search.addEventListener("input", show);
+
+  const ready = games.filter(g => g.status === "ready").length;
+  document.getElementById("summary").textContent =
+    `${ready} games ready to play.`;
+
+  show();
+}
+</script>
+</body>
+</html>

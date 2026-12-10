@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paddle Clash</title>
+<meta name="claude:search" content="Paddle Clash is a two-player paddle and ball game for one computer: each player moves a paddle on their side and tries to get the ball past the other. Every round a random mode is announced, such as a twist zone that changes the ball's direction, an invisible wall in the middle, two balls at once, or a ball that speeds up fast. First to 7 points wins. Clean white page with a dark game screen, a table-tennis style arcade game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday: simple, clean, friendly school arcade
+   IDEA   a table game for two, set into the site's white shelf as a dark screen in a tidy housing
+   PICTURE the court itself, large: pink paddle left, blue paddle right, the round's mode drawn on it
+   COLOUR white page, near-black text, one blue accent; player 1 pink, player 2 sky blue, zone gold
+   TYPE   Rubik for everything, Press Start 2P for the logo, score and round banner
+   LAYOUT title row, court, score bar, then the controls for each player side by side */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121420);--panel:light-dark(#f4f5f9,#1c1f2e);--line:light-dark(#e3e5ee,#2c3044);--ink:light-dark(#15172b,#f2f3f8);--soft:light-dark(#5a5e75,#a7abc2);--accent:light-dark(#2b4bf2,#6f86ff);--p1:#ff4f8b;--p2:#7cc4ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Rubik",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.top{border-bottom:1px solid var(--line)}
+.top .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px max(5vw,16px)}
+.logo{font:13px/1 "Press Start 2P",monospace;text-decoration:none;display:flex;align-items:center;min-height:44px}
+.back{color:var(--soft);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px}
+.back:hover{color:var(--ink);background:var(--panel)}
+main{max-width:980px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 48px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);margin-bottom:6px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.lead{margin:6px 0 18px;color:var(--soft);max-width:40em}
+.housing{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(10px,1.6vw,16px)}
+.screen{position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:#1a1c2e;touch-action:none}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;background:rgba(14,15,30,.62);color:#fff}
+.overlay[hidden]{display:none}
+.overlay h2{font:clamp(16px,3vw,24px)/1.35 "Press Start 2P",monospace;margin:0 0 14px}
+.overlay p{margin:0 auto 18px;color:#cfd2e6;max-width:28em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:10px;font:600 16px "Rubik",sans-serif;border:0;cursor:pointer;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:12px 4px 2px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;font-weight:500}
+.stats b{font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:28px}
+.help div{border:1px solid var(--line);border-radius:14px;padding:16px}
+.help h3{font-size:17px;margin:0 0 6px}
+.help p{margin:0;color:var(--soft);font-size:15px}
+kbd{font:600 13px "Rubik",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--bg);color:var(--ink);white-space:nowrap}
+.housing.full,.housing:fullscreen{position:fixed;inset:0;z-index:50;border:0;border-radius:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px;background:var(--panel)}
+.housing.full>*,.housing:fullscreen>*{width:min(100%,calc((100vh - 120px) * 1.5))}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="../index.html">Tim's Games</a>
+  <a class="back" href="../games.html">&larr; All games</a>
+</div></header>
+
+<main>
+  <span class="tag">Sports</span>
+  <h1>Paddle Clash</h1>
+  <p class="lead">Two players, one computer. Keep the ball out of your goal and get it past your friend. Every round brings a surprise mode. First to 7 points wins.</p>
+
+  <section class="housing" aria-label="Game">
+    <div class="screen" id="screen">
+      <canvas id="game" role="img" aria-label="Paddle Clash court"></canvas>
+      <div class="overlay" id="overlay">
+        <div>
+          <h2 id="ovTitle">Paddle Clash</h2>
+          <p id="ovText">Player 1 uses W and S. Player 2 uses the up and down arrows. A random mode is picked every round.</p>
+          <button class="btn" id="startBtn" type="button">Start match</button>
+        </div>
+      </div>
+    </div>
+    <div class="bar">
+      <div class="stats" aria-live="polite">
+        <span><i class="dot" style="background:var(--p1)"></i>Player 1 <b id="s1">0</b></span>
+        <span><i class="dot" style="background:var(--p2)"></i>Player 2 <b id="s2">0</b></span>
+        <span>Mode: <b id="modeName">None yet</b></span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost" id="fullBtn" type="button">Fullscreen</button>
+        <button class="btn ghost" id="pauseBtn" type="button">Pause</button>
+        <button class="btn ghost" id="restartBtn" type="button">Restart</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="help" aria-label="How to play">
+    <div><h3>Player 1 (pink, left)</h3><p><kbd>W</kbd> moves up, <kbd>S</kbd> moves down. On a tablet, drag on the left half.</p></div>
+    <div><h3>Player 2 (blue, right)</h3><p><kbd>&uarr;</kbd> moves up, <kbd>&darr;</kbd> moves down. On a tablet, drag on the right half.</p></div>
+    <div><h3>Round modes</h3><p><b>Twist Zone:</b> the gold strip in the middle sends the ball off at a new angle. <b>Invisible Wall:</b> a hidden wall blocks part of the middle. <b>Double Ball:</b> two balls at once, each one is worth a point. <b>Speed Up:</b> the orange ball gets faster much quicker than normal, and your paddle moves faster too.</p></div>
+    <div><h3>Keys</h3><p><kbd>Space</kbd> starts, <kbd>P</kbd> pauses. Hit the ball near the end of your paddle to send it at a sharp angle.</p></div>
+  </section>
+</main>
+
+<script>
+{
+  const W = 720, H = 480, WIN = 7;
+  const PW = 12, PH = 80, PAD = 26, R = 7;
+  const P1 = "#ff4f8b", P2 = "#7cc4ff", GOLD = "#ffd23f";
+
+  // ----- Round modes: add a new one here -----
+  const MODES = [
+    { id: "twist", name: "Twist Zone", text: "The gold strip in the middle sends the ball off at a new angle." },
+    { id: "wall", name: "Invisible Wall", text: "A hidden wall is somewhere in the middle. Watch the ball bounce!" },
+    { id: "double", name: "Double Ball", text: "Two balls at once. Every ball that gets past someone is a point." },
+    { id: "speed", name: "Speed Up", text: "The ball speeds up fast, but your paddles move faster too." }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const cv = $("game"), ctx = cv.getContext("2d");
+  const overlay = $("overlay"), ovTitle = $("ovTitle"), ovText = $("ovText"), startBtn = $("startBtn"), pauseBtn = $("pauseBtn");
+
+  let raf = 0;
+  let state = "ready"; // ready | intro | play | pause | over
+  let score, round, mode, lastMode, balls, wall, wallFlash, intro, serveDir, last, pausedFrom;
+  const pads = [{ y: H / 2, v: 0, color: P1 }, { y: H / 2, v: 0, color: P2 }];
+  const keys = {};
+
+  function fit() {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    if (state !== "play" && state !== "intro") draw();
+  }
+
+  function newBall(dir, yOff) {
+    const a = (Math.random() * .7 - .35);
+    const sp = 300;
+    return { x: W / 2, y: H / 2 + (yOff || 0), vx: Math.cos(a) * sp * dir, vy: Math.sin(a) * sp, inZone: true, out: false, trail: [] };
+  }
+
+  function startMatch() {
+    score = [0, 0]; round = 0; lastMode = null;
+    serveDir = Math.random() < .5 ? -1 : 1;
+    pads[0].y = pads[1].y = H / 2;
+    updateHUD();
+    overlay.hidden = true;
+    pauseBtn.textContent = "Pause";
+    nextRound();
+    run();
+  }
+
+  function run() {
+    cancelAnimationFrame(raf);
+    last = performance.now();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function nextRound() {
+    round++;
+    // Pick a random mode, but not the same one twice in a row
+    const pool = MODES.filter(m => m !== lastMode);
+    mode = pool[Math.floor(Math.random() * pool.length)];
+    lastMode = mode;
+    $("modeName").textContent = mode.name;
+    wall = null; wallFlash = 0;
+    if (mode.id === "wall") {
+      const h = 150;
+      wall = { x: W / 2, y1: 40 + Math.random() * (H - 80 - h), h };
+    }
+    balls = mode.id === "double"
+      ? [newBall(serveDir, -60), newBall(-serveDir, 60)]
+      : [newBall(serveDir)];
+    intro = 2.6;
+    state = "intro";
+  }
+
+  function updateHUD() { $("s1").textContent = score[0]; $("s2").textContent = score[1]; }
+
+  function point(player) {
+    score[player]++;
+    updateHUD();
+    serveDir = player === 0 ? 1 : -1; // serve toward the player who lost the point
+    if (score[player] >= WIN) {
+      state = "over";
+      ovTitle.textContent = `Player ${player + 1} wins!`;
+      ovText.textContent = `Final score ${score[0]} to ${score[1]}. Press Space or the button for a rematch.`;
+      startBtn.textContent = "Rematch";
+      overlay.hidden = false;
+      $("modeName").textContent = "Match over";
+      draw();
+      return true;
+    }
+    return false;
+  }
+
+  function movePads(dt) {
+    const ctrl = [[keys.w, keys.s], [keys.ArrowUp, keys.ArrowDown]];
+    const boost = mode && mode.id === "speed" && state !== "over" ? 1.6 : 1; // faster paddles in Speed Up
+    pads.forEach((p, i) => {
+      if (p.target != null) {
+        p.y += Math.max(-520 * boost * dt, Math.min(520 * boost * dt, p.target - p.y));
+      } else {
+        const dir = (ctrl[i][1] ? 1 : 0) - (ctrl[i][0] ? 1 : 0);
+        p.v += (dir * 460 * boost - p.v) * Math.min(1, dt * 14);
+        p.y += p.v * dt;
+      }
+      p.y = Math.max(PH / 2, Math.min(H - PH / 2, p.y));
+    });
+  }
+
+  function hitPaddle(b, i) {
+    const p = pads[i];
+    const px = i === 0 ? PAD : W - PAD;
+    const goingIn = i === 0 ? b.vx < 0 : b.vx > 0;
+    if (!goingIn) return;
+    if (Math.abs(b.x - px) < PW / 2 + R && Math.abs(b.y - p.y) < PH / 2 + R) {
+      const rel = (b.y - p.y) / (PH / 2); // -1 top, 1 bottom
+      const fast = mode.id === "speed";
+      const sp = Math.min(Math.hypot(b.vx, b.vy) * (fast ? 1.15 : 1.06), fast ? 1100 : 760);
+      const a = rel * 1.0;
+      b.vx = Math.cos(a) * sp * (i === 0 ? 1 : -1);
+      b.vy = Math.sin(a) * sp;
+      b.x = px + (i === 0 ? 1 : -1) * (PW / 2 + R);
+    }
+  }
+
+  function update(dt) {
+    movePads(dt);
+    if (wallFlash > 0) wallFlash -= dt;
+    if (state === "intro") { intro -= dt; if (intro <= 0) state = "play"; return; }
+
+    for (const b of balls) {
+      if (b.out) continue;
+      // Speed Up: the ball also speeds up a little every second
+      if (mode.id === "speed") {
+        const sp = Math.hypot(b.vx, b.vy), k = Math.min(1100, sp * (1 + .07 * dt)) / sp;
+        b.vx *= k; b.vy *= k;
+      }
+      // Move in small steps so a fast ball cannot skip through a paddle
+      const n = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 6)), h = dt / n;
+      for (let step = 0; step < n && !b.out; step++) {
+        const px = b.x;
+        b.x += b.vx * h; b.y += b.vy * h;
+        if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy); }
+        if (b.y > H - R) { b.y = H - R; b.vy = -Math.abs(b.vy); }
+
+        // Twist Zone: new random angle once each time the ball enters
+        if (mode.id === "twist") {
+          const inside = Math.abs(b.x - W / 2) < 50;
+          if (inside && !b.inZone) {
+            const sp = Math.hypot(b.vx, b.vy), dir = Math.sign(b.vx) || 1;
+            const a = (Math.random() * 1.6 - .8);
+            b.vx = Math.cos(a) * sp * dir; b.vy = Math.sin(a) * sp;
+          }
+          b.inZone = inside;
+        }
+        // Invisible Wall: bounce if the ball crosses the middle line inside the wall
+        if (wall && (px - wall.x) * (b.x - wall.x) < 0 && b.y > wall.y1 - R && b.y < wall.y1 + wall.h + R) {
+          b.vx = -b.vx; b.x = px; wallFlash = .5;
+        }
+        hitPaddle(b, 0); hitPaddle(b, 1);
+
+        if (b.x < -R * 2) { b.out = true; if (point(1)) return; }
+        else if (b.x > W + R * 2) { b.out = true; if (point(0)) return; }
+      }
+      b.trail.push([b.x, b.y]); if (b.trail.length > 8) b.trail.shift();
+    }
+    if (balls.every(b => b.out)) nextRound();
+  }
+
+  function draw() {
+    ctx.fillStyle = "#1a1c2e"; ctx.fillRect(0, 0, W, H);
+    // centre line
+    ctx.fillStyle = "rgba(255,255,255,.18)";
+    for (let y = 8; y < H; y += 24) ctx.fillRect(W / 2 - 2, y, 4, 12);
+
+    if (mode && mode.id === "twist" && state !== "over") {
+      ctx.fillStyle = "rgba(255,210,63,.13)"; ctx.fillRect(W / 2 - 50, 0, 100, H);
+      ctx.fillStyle = "rgba(255,210,63,.5)";
+      ctx.fillRect(W / 2 - 50, 0, 3, H); ctx.fillRect(W / 2 + 47, 0, 3, H);
+    }
+    if (wall && wallFlash > 0) {
+      ctx.globalAlpha = Math.min(1, wallFlash * 2);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(wall.x - 3, wall.y1, 6, wall.h);
+      ctx.globalAlpha = 1;
+    }
+
+    // score
+    ctx.font = "28px 'Press Start 2P', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillStyle = P1; ctx.fillText(score ? score[0] : 0, W / 2 - 70, 22);
+    ctx.fillStyle = P2; ctx.fillText(score ? score[1] : 0, W / 2 + 70, 22);
+
+    // paddles
+    pads.forEach((p, i) => {
+      ctx.fillStyle = p.color;
+      ctx.fillRect((i === 0 ? PAD : W - PAD) - PW / 2, p.y - PH / 2, PW, PH);
+    });
+
+    // balls
+    if (balls && state !== "ready") for (const b of balls) {
+      if (b.out) continue;
+      b.trail.forEach(([x, y], k) => { ctx.globalAlpha = k / b.trail.length * .25; ctx.fillStyle = "#fff"; ctx.fillRect(x - R / 2, y - R / 2, R, R); });
+      ctx.globalAlpha = 1; ctx.fillStyle = mode && mode.id === "speed" ? "#ff9a3c" : "#fff"; ctx.fillRect(b.x - R, b.y - R, R * 2, R * 2);
+    }
+
+    // round banner
+    if (state === "intro") {
+      ctx.fillStyle = "rgba(14,15,30,.78)"; ctx.fillRect(0, H / 2 - 92, W, 184);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#cfd2e6"; ctx.font = "13px 'Press Start 2P', monospace";
+      ctx.fillText(`ROUND ${round}`, W / 2, H / 2 - 56);
+      ctx.fillStyle = GOLD; ctx.font = "30px 'Press Start 2P', monospace";
+      ctx.fillText(mode.name.toUpperCase(), W / 2, H / 2 - 14);
+      ctx.fillStyle = "#ffffff"; ctx.font = "17px Rubik, sans-serif";
+      ctx.fillText(mode.text, W / 2, H / 2 + 28);
+      ctx.fillStyle = "#cfd2e6"; ctx.font = "13px 'Press Start 2P', monospace";
+      ctx.fillText(`Starts in ${Math.ceil(intro)}`, W / 2, H / 2 + 64);
+    }
+  }
+
+  function loop(now) {
+    if (state !== "play" && state !== "intro") return;
+    const dt = Math.min(.033, (now - last) / 1000); last = now;
+    update(dt);
+    draw();
+    if (state === "play" || state === "intro") raf = requestAnimationFrame(loop);
+  }
+
+  function togglePause() {
+    if (state === "play" || state === "intro") {
+      pausedFrom = state; state = "pause"; pauseBtn.textContent = "Resume";
+      ovTitle.textContent = "Paused"; ovText.textContent = "Press P or Resume to keep going."; startBtn.textContent = "Resume";
+      overlay.hidden = false;
+    } else if (state === "pause") {
+      state = pausedFrom; pauseBtn.textContent = "Pause"; overlay.hidden = true;
+      run();
+    }
+  }
+
+  // Keyboard
+  const GAME_KEYS = ["w", "s", "ArrowUp", "ArrowDown"];
+  addEventListener("keydown", e => {
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (GAME_KEYS.includes(k)) { keys[k] = true; pads.forEach(p => p.target = null); e.preventDefault(); }
+    else if (k === " ") { e.preventDefault(); if (state === "ready" || state === "over") startMatch(); else if (state === "pause") togglePause(); }
+    else if (k === "p" || k === "Escape") togglePause();
+  });
+  addEventListener("keyup", e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = false; });
+  addEventListener("blur", () => { for (const k in keys) keys[k] = false; if (state === "play" || state === "intro") togglePause(); });
+
+  // Touch: each finger steers the paddle on its half of the court
+  const screen = $("screen"), fingers = {};
+  function steer(e) {
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    const i = fingers[e.pointerId] ?? (x < W / 2 ? 0 : 1);
+    fingers[e.pointerId] = i;
+    pads[i].target = y;
+  }
+  cv.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; e.preventDefault(); steer(e); });
+  cv.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || fingers[e.pointerId] == null) return; steer(e); });
+  ["pointerup", "pointercancel"].forEach(ev => cv.addEventListener(ev, e => { const i = fingers[e.pointerId]; if (i != null) pads[i].target = null; delete fingers[e.pointerId]; }));
+
+  // Buttons
+  startBtn.addEventListener("click", () => state === "pause" ? togglePause() : startMatch());
+  $("restartBtn").addEventListener("click", e => { e.currentTarget.blur(); startMatch(); });
+  pauseBtn.addEventListener("click", e => { e.currentTarget.blur(); togglePause(); });
+
+  score = [0, 0];
+  const ro = new ResizeObserver(fit); ro.observe(cv);
+  fit();
+  document.fonts?.ready.then(() => { if (state !== "play" && state !== "intro") draw(); });
+}
+</script>
+<script>
+{
+  // Fullscreen button: uses the browser's real fullscreen, or fills the window if that is blocked
+  const target = document.querySelector(".housing"), btn = document.getElementById("fullBtn");
+  const isOn = () => target.classList.contains("full") || document.fullscreenElement === target;
+  const sync = () => { btn.textContent = isOn() ? "Exit fullscreen" : "Fullscreen"; dispatchEvent(new Event("resize")); };
+  btn.addEventListener("click", async () => {
+    btn.blur();
+    if (isOn()) {
+      if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) {} }
+      target.classList.remove("full"); document.body.style.overflow = ""; sync(); return;
+    }
+    try { await target.requestFullscreen(); } catch (e) { target.classList.add("full"); document.body.style.overflow = "hidden"; }
+    sync();
+  });
+  document.addEventListener("fullscreenchange", sync);
+}
+</script>
+</body>
+</html>

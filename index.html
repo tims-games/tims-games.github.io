@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tim's Games</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:search" content="Homepage of Tim's Games, a school arcade website where students play free, school-friendly games in the browser. Clean white layout with a big screenshot spotlight of each game and game cards that show real screenshots. Similar to a small browser games portal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== Top bar (same on every page) ===== -->
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span class="logo-icon"></span>Tim's Games</a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="games.html">Games</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ===== Welcome + game spotlight ===== -->
+  <section class="band hero">
+    <div class="wrap">
+      <div class="text">
+        <h1>Quick games for free time</h1>
+        <p class="lead">School-friendly games you can play right in your browser, alone or with a friend on the same keyboard. No downloads, no sign-ups, no ads.</p>
+        <div class="actions">
+          <a class="btn main" href="games.html">Browse games</a>
+        </div>
+        <p class="count" id="count"></p>
+      </div>
+      <div class="spot" id="spot">
+        <a class="big" id="spotBig" href="#"></a>
+        <div class="thumbs" id="spotThumbs" role="group" aria-label="Pick a game to preview"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== All the games (set featured: true in games.js) ===== -->
+  <section class="band alt">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h2>Pick a game</h2>
+          <p>Every picture is a real screenshot from the game.</p>
+        </div>
+        <a class="more" href="games.html">See all games</a>
+      </div>
+      <div class="grid tight" id="featured"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="band foot">
+  <div class="wrap">
+    <p>Tim's Games, made for our school.</p>
+    <p><a href="games.html">All games</a></p>
+  </div>
+</footer>
+
+<script src="games.js"></script>
+<script src="site.js"></script>
+<script>
+{
+  const games = window.GAMES || [];
+  const ready = games.filter(g => g.status === "ready" && g.url);
+
+  document.querySelector(".logo-icon").innerHTML = spriteSVG("alien", "#2b4bf2");
+  document.getElementById("featured").innerHTML = games.filter(g => g.featured).map(gameCard).join("");
+  document.getElementById("count").textContent = `${ready.length} games ready to play.`;
+
+  // Spotlight: a big screenshot, with small ones underneath to switch games
+  const big = document.getElementById("spotBig");
+  const thumbs = document.getElementById("spotThumbs");
+  const spot = ready.slice().reverse(); // newest game first
+  let cur = 0, timer = 0;
+  thumbs.style.gridTemplateColumns = `repeat(${spot.length}, minmax(0, 1fr))`; // one row, however many games
+  thumbs.innerHTML = spot.map((g, i) =>
+    `<button type="button" data-i="${i}" aria-label="Show ${esc(g.title)}">${gamePic(g, true)}</button>`).join("");
+  function show(i) {
+    cur = i;
+    const g = spot[i];
+    big.href = g.url;
+    big.innerHTML = `${gamePic(g, true)}
+      <span class="label"><span><b>${esc(g.title)}</b><small>${esc([g.type, g.players].filter(Boolean).join(" · "))}</small></span>
+      <span class="btn main">Play</span></span>`;
+    thumbs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.i == i));
+  }
+  thumbs.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) { show(+b.dataset.i); clearInterval(timer); }
+  });
+  if (spot.length) show(0);
+  // Flip through the games by itself until someone picks one
+  if (spot.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    timer = setInterval(() => show((cur + 1) % spot.length), 5000);
+    document.getElementById("spot").addEventListener("mouseenter", () => clearInterval(timer), { once: true });
+  }
+}
+</script>
+</body>
+</html>
